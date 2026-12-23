@@ -1,0 +1,70 @@
+name: eApp SDK
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  credits:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: RepriseOS/repriseos
+          ref: 5ec621004348a4492ee3e4b2bc0ebd4b42a7f175
+          path: .rvx
+          sparse-checkout: rvx-sdk
+          persist-credentials: false
+      - run: |
+          cmp credits.py .rvx/rvx-sdk/credits.py
+          diff -r licences .rvx/rvx-sdk/licences
+
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: |
+          pipx run --spec ruff==0.12.12 ruff check .
+          pipx run --spec ruff==0.12.12 ruff format --check .
+      - uses: ./.github/actions/toolchain
+      - name: Test release archive
+        env:
+          TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: bash .github/archive.sh "$TAG"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: sdk
+          path: build/release/
+          if-no-files-found: error
+
+  draft:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [build, credits]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: sdk
+          path: release
+      - working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release create "$TAG" ./*.tar.gz SHA256SUMS --verify-tag --draft \
+            --title "RepriseOS eApp SDK $TAG" --generate-notes

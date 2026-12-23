@@ -260,7 +260,7 @@ copyright = ["2014 Franklin Wei"]
     assert (
         "\n\nRockbox 2048 by Franklin Wei. GPL-2.0-or-later, used here under GPL-3.0-only.\n\n"
         "eApp SDK runtime by lgreitis and the RepriseOS and RevolaOS authors. "
-        "Source: github.com/RepriseOS/repriseos, eapp-sdk/runtime/. "
+        "Source: github.com/RepriseOS/eapp-sdk, runtime/. "
         "Used for the runtime every eApp links. MIT.\n\n"
     ) in notice
     licence = texts["COPYING"].decode()
@@ -306,14 +306,4 @@ copyright = ["2026 Someone"]
 # The runtime part carries LICENSE-MIT's copyright line.
 mit = (Path(pack.__file__).parent / "LICENSE-MIT").read_text().split("\n")
 assert "Copyright (c) " + pack.RUNTIME_PART["copyright"][0] in mit
-# credits.py and licences/ are the RVX SDK's, byte for byte.
-sdk = Path(__file__).resolve().parents[2] / "rvx-sdk"
-ours = Path(__file__).resolve().parents[1]
-assert (ours / "credits.py").read_bytes() == (sdk / "credits.py").read_bytes()
-names = sorted(p.name for p in (sdk / "licences").glob("*.txt"))
-assert sorted(p.name for p in (ours / "licences").glob("*.txt")) == names
-for name in names:
-    assert (ours / "licences" / name).read_bytes() == (
-        sdk / "licences" / name
-    ).read_bytes(), name
 print("package_test passed")

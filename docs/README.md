@@ -17,7 +17,7 @@ The SDK for games and apps that run on an iPod Classic under RepriseOS. An app i
 | [Modules](modules.md) | Code outside the 1 MiB image, loaded into the heap |
 | [Image](image.md) | The image layout, the import list, picture, pack and module files |
 
-Adapted from the [RepriseOS game SDK](https://github.com/lgreitis/osos-lab/tree/main/game-sdk) by lgreitis.
+Adapted from the [RepriseOS game SDK](https://github.com/RepriseOS/repriseos/tree/8fc840d/game-sdk) by lgreitis.
 
 ## A first app
 

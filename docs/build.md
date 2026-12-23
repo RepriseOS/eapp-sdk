@@ -50,7 +50,7 @@ license = "GPL-2.0-or-later"
 copyright = ["2014 Upstream Author"]
 ```
 
-The keys and rules are those of an extension's `credits.toml` in the RVX SDK (`rvx-sdk/docs/credits.md`). For an eApp:
+The keys and rules are those of an extension's `credits.toml` in the RVX SDK ([credits guide](https://github.com/RepriseOS/repriseos/blob/main/rvx-sdk/docs/credits.md)). For an eApp:
 
 - `[package]` needs `license`: one SPDX id, an id `WITH` an SPDX exception, or `LicenseRef-<Name>` with `license_file`.
 - `eapp-pack` adds the runtime every package links as a part: "eApp SDK runtime", MIT, with the copyright line of `LICENSE-MIT`. An MIT package and the runtime share one MIT section. A listed part of that name stops the build.

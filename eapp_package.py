@@ -748,7 +748,7 @@ def taken(contents, entry):
 RUNTIME_PART = {
     "name": "eApp SDK runtime",
     "by": "lgreitis and the RepriseOS and RevolaOS authors",
-    "source": "github.com/RepriseOS/repriseos, eapp-sdk/runtime/",
+    "source": "github.com/RepriseOS/eapp-sdk, runtime/",
     "used_for": "the runtime every eApp links",
     "license": "MIT",
     "copyright": ["2026 lgreitis and the RepriseOS and RevolaOS authors"],
