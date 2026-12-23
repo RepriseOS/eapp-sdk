@@ -14,23 +14,37 @@ runs:
       with:
         path: ${{ runner.temp }}/rockbox-arm
         key: rockbox-arm-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.compiler.outputs.commit }}
-    - if: steps.cache.outputs.cache-hit != 'true'
+    - name: Build Rockbox ARM GCC on cache miss
+      if: steps.cache.outputs.cache-hit != 'true'
       shell: bash
       env:
         REVISION: ${{ steps.compiler.outputs.commit }}
       run: |
         sudo apt-get update
         sudo apt-get install -y bison flex texinfo libtool-bin autoconf automake
-        cd "$RUNNER_TEMP"
+        cd "$RUNNER_TEMP" || exit 1
         git init rockbox
         git -C rockbox fetch --depth=1 https://github.com/Rockbox/rockbox.git "$REVISION"
         git -C rockbox checkout --detach FETCH_HEAD
+        # Rockbox redirects compilation to per-tool logs. Report their growth
+        # while keeping the compiler exit status as the result of this step.
+        (
+          while sleep 60 >/dev/null 2>&1; do
+            echo "ARM compiler build running for ${SECONDS}s"
+            du -h "$RUNNER_TEMP"/arm-build/build-*.log 2>/dev/null || true
+          done
+        ) &
+        monitor=$!
+        trap 'kill "$monitor" 2>/dev/null || true' EXIT
         "$RUNNER_TEMP/rockbox/tools/rockboxdev.sh" --target=a \
           --prefix="$RUNNER_TEMP/rockbox-arm" --makeflags=-j8 \
           --builddir="$RUNNER_TEMP/arm-build" --dlwhere="$RUNNER_TEMP/arm-downloads"
     - shell: bash
       run: test "$("${CROSS_COMPILE}gcc" -dumpfullversion)" = 9.5.0
-    - if: github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+    # GitHub scopes pull_request caches to the PR merge ref. Save before tests
+    # so a failure in a consumer does not discard a working compiler.
+    - name: Cache verified compiler
+      if: (github.ref == 'refs/heads/main' || github.event_name == 'pull_request') && steps.cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: ${{ runner.temp }}/rockbox-arm
