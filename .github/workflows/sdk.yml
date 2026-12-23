@@ -37,6 +37,8 @@ jobs:
       - run: |
           pipx run --spec ruff==0.12.12 ruff check .
           pipx run --spec ruff==0.12.12 ruff format --check .
+      - name: Check the firmware header against reversing
+        run: python3 tools/firmware_symbols.py reversing.lock check
       - uses: ./.github/actions/toolchain
       - name: Test release archive
         env:
@@ -47,6 +49,39 @@ jobs:
           name: sdk
           path: build/release/
           if-no-files-found: error
+
+  homebrew:
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/toolchain
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: RepriseOS/homebrew
+          path: homebrew
+          persist-credentials: false
+      - name: Validate Homebrew with the candidate SDK
+        working-directory: homebrew
+        env:
+          SDK: ${{ github.workspace }}
+          MAGICK: convert
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick zip unzip
+          make -C games/j2me/phoneme test
+          python3 tools/release.py --check-all
+          url=$(sed -n 's/^JAR_URL := //p' games/worms-2007/Makefile)
+          skip=
+          if [[ $(curl -sSL -o /dev/null -w '%{http_code}' "$url") == 404 ]]; then
+            echo "::warning::Worms 2007 skipped because its upstream JAR returned HTTP 404"
+            skip=worms-2007
+          fi
+          make -C games/j2me ports SKIP_PORTS="$skip"
 
   draft:
     if: github.event_name == 'push' && github.ref_type == 'tag'

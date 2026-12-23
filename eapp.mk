@@ -58,7 +58,11 @@ EAPP_WERROR ?= -Werror
 eapp_field = --$(1) '$(subst ','\'',$($(2)))'
 # The firmware symbols header: the host interface ids, types and image limits.
 EAPP_SYMBOLS := $(SDK)/firmware/osos-2.0.5.h
-EAPP_HEADER_BYTES := $(shell grep -E '^\#define GameImageHeader_bytes ' $(EAPP_SYMBOLS) | cut -d' ' -f3)
+EAPP_CONSTANTS := $(SDK)/firmware_constants.py
+EAPP_HEADER_BYTES := $(shell python3 $(EAPP_CONSTANTS) size $(EAPP_SYMBOLS))
+ifeq ($(strip $(EAPP_HEADER_BYTES)),)
+$(error Could not read eApp image limits from $(EAPP_SYMBOLS))
+endif
 
 ifeq ($(filter game app,$(KIND)),)
 $(error KIND must be game or app)
@@ -134,9 +138,9 @@ $(EAPP_RUNTIME_DIR)/%.o: $(SDK)/runtime/%.c $(SDK)/eapp.mk
 	$(CC) $(EAPP_RUNTIME_CFLAGS) -MMD -MP -c $< -o $@
 
 # The interface ids and counts the import list names, in a form the assembler reads.
-$(EAPP_RUNTIME_DIR)/imports_ids.h: $(EAPP_SYMBOLS) $(SDK)/eapp.mk
+$(EAPP_RUNTIME_DIR)/imports_ids.h: $(EAPP_SYMBOLS) $(EAPP_CONSTANTS) $(SDK)/runtime/imports.def $(SDK)/eapp.mk
 	@mkdir -p $(@D)
-	grep -E '^#define (GameAPI_[A-Za-z]+_(Id[0-3]|Count)|GameAPIModule_NameBytes|GameImport_Tail) ' $< > $@
+	python3 $(EAPP_CONSTANTS) imports $< > $@.tmp && mv $@.tmp $@
 
 $(EAPP_RUNTIME_DIR)/imports.o: $(SDK)/runtime/imports.S $(SDK)/runtime/imports.def \
 		$(EAPP_RUNTIME_DIR)/imports_ids.h $(SDK)/eapp.mk
@@ -220,7 +224,7 @@ $(OUT)/$(ID).eapp: $(OUT)/$(ID).elf
 all: $(OUT)/$(ID)/Manifest.plist
 
 $(OUT)/$(ID)/Manifest.plist: $(OUT)/$(ID).eapp $(ICON) $(FILES) $(NAMES) $(EAPP_CREDITS_FILES) \
-		$(EAPP_PICTURE_FILES) $(SDK)/eapp_package.py $(SDK)/credits.py \
+		$(EAPP_PICTURE_FILES) $(EAPP_SYMBOLS) $(EAPP_CONSTANTS) $(SDK)/eapp_package.py $(SDK)/credits.py \
 		$(EAPP_MODULE_ELFS) $(firstword $(MAKEFILE_LIST))
 	python3 $(SDK)/eapp-pack --kind $(KIND) --id $(ID) --name "$(NAME)" \
 	    $(if $(NAMES),--names $(NAMES)) $(call eapp_field,version,VERSION) \

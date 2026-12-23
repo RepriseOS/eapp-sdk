@@ -46,6 +46,7 @@ import zlib
 from pathlib import Path
 
 import credits
+from firmware_constants import image_constants
 
 ROOTS = {"game": "Reprise/Games", "app": "Reprise/Apps"}
 ICON_SIDE = 55
@@ -72,30 +73,6 @@ LOCALES = (
     "it_IT", "ja_JP", "ko_KR", "nl_BE", "nl_NL", "no_NO", "pt_PT", "sv_SE", "zh_CN",
     "zh_TW", "cs_CZ", "el_GR", "hu_HU", "pl_PL", "ru_RU", "tr_TR",
 )  # fmt: skip
-
-
-IMAGE_CONSTANTS = (
-    "GameImage_Magic",
-    "GameImage_MaxVersion",
-    "GameImage_MaxEntries",
-    "GameImage_LoadAddress",
-    "GameImage_MaxBytes",
-    "GameImageHeader_entries",
-    "GameImageHeader_bytes",
-    "GameImport_Tail",
-)
-
-
-def image_constants(symbols):
-    """What the host checks in an image, from the symbols header `symbols`."""
-    text = Path(symbols).read_text()
-    found = dict(
-        re.findall(r"#define (GameImage\w+|GameImport_Tail) (0x[0-9a-fA-F]+)", text)
-    )
-    missing = [name for name in IMAGE_CONSTANTS if name not in found]
-    if missing:
-        raise ValueError(f"{symbols} lacks {', '.join(missing)}")
-    return {name: int(found[name], 16) for name in IMAGE_CONSTANTS}
 
 
 def validate_image(image, symbols):

@@ -3,8 +3,8 @@ Copyright (C) lgreitis, RepriseOS contributors and RevolaOS contributors.
 The contributors are recorded in this repository's git history.
 
 The headers, runtime/ and examples/ are MIT (LICENSE-MIT). eapp.mk,
-eapp-pack, eapp_package.py, credits.py, tests/ and firmware/ are
-GPL-3.0-only (COPYING). credits.py and licences/ are byte copies of
+eapp-pack, eapp_package.py, firmware_constants.py, credits.py, tests/,
+tools/ and firmware/ are GPL-3.0-only (COPYING). credits.py and licences/ are byte copies of
 rvx-sdk/credits.py and rvx-sdk/licences/. licences/ holds the licence texts
 credits.py bundles: the GNU licences from gnu.org, MPL-2.0 from
 mozilla.org, Apache-2.0 from apache.org, the Creative Commons licences from
