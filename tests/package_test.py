@@ -14,6 +14,39 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import eapp_package as pack  # noqa: E402
+from firmware_constants import import_constants  # noqa: E402
+
+
+def test_firmware():
+    header = Path(pack.__file__).parent / "firmware/osos-2.0.5.h"
+    text = header.read_text()
+    imports = import_constants(header)
+    assert len(imports) == 11 * 5 + 2
+    assert pack.image_constants(header)["GameImageHeader_bytes"] == 40
+    with tempfile.TemporaryDirectory() as folder:
+        copy = Path(folder) / "symbols.h"
+        copy.write_text(text.replace("#define ", " # define\t"))
+        assert import_constants(copy) == imports
+        assert pack.image_constants(copy) == pack.image_constants(header)
+        for reader, name in [
+            (import_constants, "GameAPI_Audio_Id3"),
+            (import_constants, "GameAPI_Audio_Count"),
+            (pack.image_constants, "GameImage_MaxBytes"),
+        ]:
+            for invalid in [
+                text.replace(name, "Missing"),
+                text + f"\n#define {name} 1\n",
+                text.replace(name, name + " invalid"),
+            ]:
+                copy.write_text(invalid)
+                try:
+                    reader(copy)
+                except ValueError:
+                    continue
+                raise AssertionError(name)
+
+
+test_firmware()
 
 SYMBOLS = """
 Symbol table '.symtab' contains 10 entries:
