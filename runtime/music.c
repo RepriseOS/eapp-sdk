@@ -22,9 +22,11 @@ _Static_assert(EAPP_MUSIC_SHUFFLE_SONGS == GamePlaybackOrder_Songs, "shuffle son
 _Static_assert(EAPP_MUSIC_SHUFFLE_ALBUMS == GamePlaybackOrder_Albums, "shuffle albums");
 _Static_assert(EAPP_MUSIC_VOLUME_MAX == GameAudio_VolumeMax, "volume");
 _Static_assert(EAPP_BUTTON_NEXT == GameButton_Next && EAPP_BUTTON_PREVIOUS == GameButton_Previous &&
-                   EAPP_BUTTON_PLAY == GameButton_Play,
+                   EAPP_BUTTON_PLAY == GameButton_Play && EAPP_BUTTON_MENU == GameButton_Menu &&
+                   EAPP_BUTTON_CENTER == GameButton_Center,
                "buttons");
-_Static_assert(EAPP_INPUT_RELEASE == GameButtonEvent_Release, "release");
+_Static_assert(EAPP_INPUT_PRESS == GameButtonEvent_Press && EAPP_INPUT_RELEASE == GameButtonEvent_Release,
+               "button events");
 
 enum eapp_music_state eapp_music_state(void)
 {

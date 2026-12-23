@@ -70,7 +70,10 @@ if __name__ == "__main__":
                 print(f"#define {name} {value:#x}")
         elif sys.argv[1] == "size":
             print(image_constants(sys.argv[2])["GameImageHeader_bytes"])
+        elif sys.argv[1] == "image":
+            values = image_constants(sys.argv[2])
+            print(f"{values['GameImage_LoadAddress']:#x} {values['GameImage_MaxBytes']:#x}")
         else:
-            sys.exit("expected imports or size")
+            sys.exit("expected imports, size or image")
     except (ValueError, OSError) as exc:
         sys.exit(str(exc))

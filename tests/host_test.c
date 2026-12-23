@@ -781,7 +781,7 @@ int GameSound_Create(void)
             host_sounds[i] = (struct fake_sound){.sample_rate = 44100,
                                                  .channels = 1,
                                                  .bits = 16,
-                                                 .volume = 0x7fff,
+                                                 .volume = GameSound_VolumeMax,
                                                  .speed = 1000,
                                                  .play_count = 1,
                                                  .duck_level = 0x7fff,
@@ -1576,7 +1576,7 @@ static void check_sounds(void)
     assert((tone = eapp_sound_create(frames, 8, 8000, 1, 16)));
     struct fake_sound *host = sound_at(0);
     assert(host && host->data == frames && host->byte_count == 8 && host->sample_rate == 8000);
-    assert(host->channels == 1 && host->bits == 16 && host->volume == 0x7fff);
+    assert(host->channels == 1 && host->bits == 16 && host->volume == GameSound_VolumeMax);
     eapp_sound_free(tone);
     assert((tone = eapp_sound_create(frames, 8, 48000, 2, 8)) && sound_at(0)->bits == 8);
     assert(sound_at(0)->channels == 2 && sound_at(0)->sample_rate == 48000 && LIVE(0));
@@ -1608,7 +1608,7 @@ static void check_sounds(void)
     eapp_sound_set_lead_in_ms(tone, 10);
     eapp_sound_set_tail_ms(tone, 20);
     eapp_sound_set_music_duck(tone, 0x1000, 250);
-    assert(host->volume == 100 && host->pan == -0x7fff && host->speed == 1500);
+    assert(host->volume == 100 && host->pan == -GameSound_PanMax && host->speed == 1500);
     assert(host->play_count == 0 && host->lead_in_ms == 10 && host->tail_ms == 20);
     assert(host->duck_level == 0x1000 && host->duck_ms == 250);
 
