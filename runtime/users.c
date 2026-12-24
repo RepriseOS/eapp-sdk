@@ -7,7 +7,7 @@
 #include "platform.h"
 
 /* What the host reads back per name when it loads the list. */
-_Static_assert(EAPP_USER_NAME_SIZE == 64, "name size");
+_Static_assert(EAPP_USER_NAME_SIZE == GameUser_NameBytes, "name size");
 
 static int name_fits(const char *name)
 {

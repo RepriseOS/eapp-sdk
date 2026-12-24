@@ -781,7 +781,7 @@ int GameSound_Create(void)
             host_sounds[i] = (struct fake_sound){.sample_rate = 44100,
                                                  .channels = 1,
                                                  .bits = 16,
-                                                 .volume = 0x7fff,
+                                                 .volume = GameSound_VolumeMax,
                                                  .speed = 1000,
                                                  .play_count = 1,
                                                  .duck_level = 0x7fff,
@@ -1232,7 +1232,7 @@ int GameAudio_GetSpeed(void)
 int GameAudio_SetSpeed(int speed)
 {
     ++speed_calls;
-    if (speed < 500 || speed > 2000 || !player.has_list)
+    if (speed < GameAudio_SpeedMin || speed > GameAudio_SpeedMax || !player.has_list)
         return 0;
     cache_speed = speed;
     post_music(MUSIC_SPEED, (uint32_t)speed);
@@ -1248,7 +1248,7 @@ int32_t GameAudio_GetGain(void)
 
 void GameAudio_SetGain(int32_t gain)
 {
-    assert(gain >= -0x7fff && gain <= 0x7fff);
+    assert(gain >= -GameAudio_GainMax && gain <= GameAudio_GainMax);
     cache_gain = gain;
     post_music(MUSIC_GAIN, (uint32_t)gain);
 }
@@ -1576,7 +1576,7 @@ static void check_sounds(void)
     assert((tone = eapp_sound_create(frames, 8, 8000, 1, 16)));
     struct fake_sound *host = sound_at(0);
     assert(host && host->data == frames && host->byte_count == 8 && host->sample_rate == 8000);
-    assert(host->channels == 1 && host->bits == 16 && host->volume == 0x7fff);
+    assert(host->channels == 1 && host->bits == 16 && host->volume == GameSound_VolumeMax);
     eapp_sound_free(tone);
     assert((tone = eapp_sound_create(frames, 8, 48000, 2, 8)) && sound_at(0)->bits == 8);
     assert(sound_at(0)->channels == 2 && sound_at(0)->sample_rate == 48000 && LIVE(0));
@@ -1608,7 +1608,7 @@ static void check_sounds(void)
     eapp_sound_set_lead_in_ms(tone, 10);
     eapp_sound_set_tail_ms(tone, 20);
     eapp_sound_set_music_duck(tone, 0x1000, 250);
-    assert(host->volume == 100 && host->pan == -0x7fff && host->speed == 1500);
+    assert(host->volume == 100 && host->pan == -GameSound_PanMax && host->speed == 1500);
     assert(host->play_count == 0 && host->lead_in_ms == 10 && host->tail_ms == 20);
     assert(host->duck_level == 0x1000 && host->duck_ms == 250);
 

@@ -60,7 +60,12 @@ eapp_field = --$(1) '$(subst ','\'',$($(2)))'
 EAPP_SYMBOLS := $(SDK)/firmware/osos-2.0.5.h
 EAPP_CONSTANTS := $(SDK)/firmware_constants.py
 EAPP_HEADER_BYTES := $(shell python3 $(EAPP_CONSTANTS) size $(EAPP_SYMBOLS))
+# GameImage_LoadAddress and GameImage_MaxBytes, for the linker script.
+EAPP_IMAGE_LIMITS := $(shell python3 $(EAPP_CONSTANTS) image $(EAPP_SYMBOLS))
 ifeq ($(strip $(EAPP_HEADER_BYTES)),)
+$(error Could not read eApp image limits from $(EAPP_SYMBOLS))
+endif
+ifneq ($(words $(EAPP_IMAGE_LIMITS)),2)
 $(error Could not read eApp image limits from $(EAPP_SYMBOLS))
 endif
 
@@ -103,6 +108,8 @@ EAPP_CFLAGS := -std=c11 -Os $(EAPP_ARCH_FLAGS) -mlong-calls \
 EAPP_BUILD_ID := -Wl,--build-id=md5
 EAPP_LDFLAGS := -nostdlib -Wl,-T,$(SDK)/runtime/eapp.lds -Wl,--gc-sections \
     -Wl,--defsym,eapp_header_bytes=$(EAPP_HEADER_BYTES) \
+    -Wl,--defsym,eapp_image_origin=$(word 1,$(EAPP_IMAGE_LIMITS)) \
+    -Wl,--defsym,eapp_image_bytes=$(word 2,$(EAPP_IMAGE_LIMITS)) \
     $(if $(strip $(MODULES)),$(EAPP_BUILD_ID))
 # A module links at 0 against the image's symbols and keeps its relocations
 # for eapp-pack. It links its own libgcc, named before the image, so it never

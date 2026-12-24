@@ -2,14 +2,15 @@
 /* Adapted from game-sdk/runtime/game.lds
  * (RepriseOS/repriseos@8fc840d) by lgreitis. */
 
-/* Apple's eApp host maps an image at 0x18000000 and loads at most 1 MiB; code,
- * data and bss share it. The header comes first. */
+/* Apple's eApp host maps an image at GameImage_LoadAddress and loads at most
+ * GameImage_MaxBytes; code, data and bss share it. The header comes first.
+ * eapp.mk gives both as eapp_image_origin and eapp_image_bytes. */
 
 ENTRY(eapp_start)
 
 MEMORY
 {
-    image (rwx) : ORIGIN = 0x18000000, LENGTH = 1M
+    image (rwx) : ORIGIN = eapp_image_origin, LENGTH = eapp_image_bytes
 }
 
 SECTIONS

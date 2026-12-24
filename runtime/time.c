@@ -60,16 +60,16 @@ void eapp_sleep_ms(uint32_t milliseconds)
 void eapp_date_time(struct eapp_date_time *out)
 {
     /* Second, minute, hour, day, month, year, in the host's order. */
-    uint32_t fields[6] = {0};
+    uint32_t fields[GameDateTime_bytes / sizeof(uint32_t)] = {0};
     if (!out)
         return;
     GameSystem_GetDateTime(fields);
-    out->second = (uint8_t)fields[0];
-    out->minute = (uint8_t)fields[1];
-    out->hour = (uint8_t)fields[2];
-    out->day = (uint8_t)fields[3];
-    out->month = (uint8_t)fields[4];
-    out->year = (uint16_t)fields[5];
+    out->second = (uint8_t)fields[GameDateTime_second / sizeof(uint32_t)];
+    out->minute = (uint8_t)fields[GameDateTime_minute / sizeof(uint32_t)];
+    out->hour = (uint8_t)fields[GameDateTime_hour / sizeof(uint32_t)];
+    out->day = (uint8_t)fields[GameDateTime_day / sizeof(uint32_t)];
+    out->month = (uint8_t)fields[GameDateTime_month / sizeof(uint32_t)];
+    out->year = (uint16_t)fields[GameDateTime_year / sizeof(uint32_t)];
 }
 
 int eapp_clock_24h(void)

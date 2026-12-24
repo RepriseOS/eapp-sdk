@@ -37,8 +37,10 @@ jobs:
       - run: |
           pipx run --spec ruff==0.12.12 ruff check .
           pipx run --spec ruff==0.12.12 ruff format --check .
-      - name: Check the firmware header against reversing
-        run: python3 tools/firmware_symbols.py reversing.lock check
+      - name: Verify the firmware header and check firmware names
+        run: |
+          python3 tools/firmware_symbols.py reversing.lock check
+          python3 firmware/names.py --header firmware/osos-2.0.5.h .
       - uses: ./.github/actions/toolchain
       - name: Test release archive
         env:
@@ -73,6 +75,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y imagemagick zip unzip
+          python3 "$SDK/firmware/names.py" --header "$SDK/firmware/osos-2.0.5.h" --warn games apps
           make -C games/j2me/phoneme test
           python3 tools/release.py --check-all
           url=$(sed -n 's/^JAR_URL := //p' games/worms-2007/Makefile)
