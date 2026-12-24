@@ -20,6 +20,9 @@ _Static_assert(EAPP_MUSIC_REPEAT_ALL == GameRepeatMode_All, "repeat all");
 _Static_assert(EAPP_MUSIC_SHUFFLE_OFF == GamePlaybackOrder_Off, "shuffle off");
 _Static_assert(EAPP_MUSIC_SHUFFLE_SONGS == GamePlaybackOrder_Songs, "shuffle songs");
 _Static_assert(EAPP_MUSIC_SHUFFLE_ALBUMS == GamePlaybackOrder_Albums, "shuffle albums");
+_Static_assert(EAPP_MUSIC_SPEED_MIN == GameAudio_SpeedMin, "minimum speed");
+_Static_assert(EAPP_MUSIC_SPEED_MAX == GameAudio_SpeedMax, "maximum speed");
+_Static_assert(EAPP_MUSIC_GAIN_MAX == GameAudio_GainMax, "gain");
 _Static_assert(EAPP_MUSIC_VOLUME_MAX == GameAudio_VolumeMax, "volume");
 _Static_assert(EAPP_BUTTON_NEXT == GameButton_Next && EAPP_BUTTON_PREVIOUS == GameButton_Previous &&
                    EAPP_BUTTON_PLAY == GameButton_Play && EAPP_BUTTON_MENU == GameButton_Menu &&

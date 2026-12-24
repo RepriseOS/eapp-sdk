@@ -29,7 +29,7 @@ int eapp_external_power(void)
 /* The host reports the battery in 22 steps and lets the reported level fall
  * by at most one step per call. Asking at most once a second keeps that fall
  * to a step per second. Answers 0 to 100, or -1 when the host has no reading. */
-#define BATTERY_STEPS 22
+#define BATTERY_STEPS GameSystem_BatteryLevelMax
 #define BATTERY_HOLD_MS 1000
 
 int eapp_battery_level(void)

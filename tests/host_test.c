@@ -1232,7 +1232,7 @@ int GameAudio_GetSpeed(void)
 int GameAudio_SetSpeed(int speed)
 {
     ++speed_calls;
-    if (speed < 500 || speed > 2000 || !player.has_list)
+    if (speed < GameAudio_SpeedMin || speed > GameAudio_SpeedMax || !player.has_list)
         return 0;
     cache_speed = speed;
     post_music(MUSIC_SPEED, (uint32_t)speed);
@@ -1248,7 +1248,7 @@ int32_t GameAudio_GetGain(void)
 
 void GameAudio_SetGain(int32_t gain)
 {
-    assert(gain >= -0x7fff && gain <= 0x7fff);
+    assert(gain >= -GameAudio_GainMax && gain <= GameAudio_GainMax);
     cache_gain = gain;
     post_music(MUSIC_GAIN, (uint32_t)gain);
 }
