@@ -78,7 +78,7 @@ jobs:
             "$REVISION" "$PAIRED" "$(head -c 60000 "$RUNNER_TEMP/summary.txt")")
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- reversing.lock firmware/osos-2.0.5.h
+          git add -- reversing.lock firmware/osos-2.0.5.h firmware/names.py
           parents=(-p HEAD)
           if git show-ref --verify --quiet "$previous"; then
             if git diff --cached --quiet "$previous" && [[ -n "$pr" ]]; then exit 0; fi

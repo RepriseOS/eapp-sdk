@@ -72,7 +72,9 @@ if __name__ == "__main__":
             print(image_constants(sys.argv[2])["GameImageHeader_bytes"])
         elif sys.argv[1] == "image":
             values = image_constants(sys.argv[2])
-            print(f"{values['GameImage_LoadAddress']:#x} {values['GameImage_MaxBytes']:#x}")
+            print(
+                f"{values['GameImage_LoadAddress']:#x} {values['GameImage_MaxBytes']:#x}"
+            )
         else:
             sys.exit("expected imports, size or image")
     except (ValueError, OSError) as exc:
