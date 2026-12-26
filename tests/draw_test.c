@@ -10,6 +10,7 @@
 #include "eapp_draw.h"
 #include "eapp_ui.h"
 #include <assert.h>
+#include <limits.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -58,6 +59,19 @@ static void rects(void)
     eapp_fill_rect(&fb, 14, 10, 10, 10, INK);
     assert(count() == 13 && at(15, 11) == INK);
     padding_clean();
+
+    /* Every start and width a row can have, and widths past an int's range. */
+    static const int wide[] = {INT_MAX, INT_MAX - 3, INT_MIN, -1};
+    for (int x = -3; x < W + 2; ++x)
+        for (int n = 0; n < W + 6 + 4; ++n) {
+            int width = n < W + 6 ? n : wide[n - W - 6];
+            clear();
+            eapp_fill_rect(&fb, x, 1, width, 1, INK);
+            for (int i = 0; i < W; ++i)
+                assert((at(i, 1) == INK) == (i >= x && (long long)i < (long long)x + width));
+            assert(!at(0, 0) && !at(W - 1, 0) && !at(0, 2));
+            padding_clean();
+        }
 
     clear();
     eapp_draw_rect(&fb, 2, 1, 5, 4, INK);
