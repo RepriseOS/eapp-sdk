@@ -117,17 +117,38 @@ static void pixel(const struct eapp_framebuffer *fb, int x, int y, uint16_t colo
         fb->pixels[(unsigned)y * fb->stride_pixels + (unsigned)x] = color;
 }
 
+typedef uint32_t __attribute__((may_alias)) pixel_pair;
+
 /* `width` pixels from (x, y) along the row, cut to the framebuffer. */
 static void span(const struct eapp_framebuffer *fb, int x, int y, int width, uint16_t color)
 {
-    if (y < 0 || y >= (int)fb->height)
+    if (y < 0 || y >= (int)fb->height || width <= 0 || x >= (int)fb->width)
         return;
-    int right = x + width;
-    if (x < 0)
+    if (x < 0) {
+        width += x;
         x = 0;
-    if (right > (int)fb->width)
-        right = fb->width;
+    }
+    int right = width < (int)fb->width - x ? x + width : (int)fb->width;
     uint16_t *row = fb->pixels + (unsigned)y * fb->stride_pixels;
+    if (right - x >= 8) {
+        if ((uintptr_t)(row + x) & 2)
+            row[x++] = color;
+        /* Two pixels per store, sixteen per turn. */
+        uint32_t two = color * 0x10001u;
+        for (; right - x >= 16; x += 16) {
+            pixel_pair *pair = (pixel_pair *)(row + x);
+            pair[0] = two;
+            pair[1] = two;
+            pair[2] = two;
+            pair[3] = two;
+            pair[4] = two;
+            pair[5] = two;
+            pair[6] = two;
+            pair[7] = two;
+        }
+        for (; right - x >= 2; x += 2)
+            *(pixel_pair *)(row + x) = two;
+    }
     for (; x < right; ++x)
         row[x] = color;
 }
