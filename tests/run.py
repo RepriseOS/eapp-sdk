@@ -38,6 +38,7 @@ PROGRAMS = {
     "draw_test": ("draw.c", "math.c", "random.c", "ui.c", "bitmap.c", "pack.c"),
     "format_test": ("format.c", "text.c"),
     "math_test": ("math.c",),
+    "music_output_test": (),
     "memory_test": (),
     "module_test": ("module.c",),
 }

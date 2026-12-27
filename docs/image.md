@@ -1,6 +1,6 @@
 # Image
 
-The image holds code, data and bss in at most 1 MiB. The app reaches the host only through functions the SDK declares. An undefined symbol at link time means the app calls a function outside the SDK.
+The image holds code, data and bss in at most 1 MiB. The app reaches the host only through functions the SDK declares. The image starts with Apple's eApp header. In an app built with `REPRISE_ONLY`, a 40-byte block follows it, described in `eapp_reprise_abi.h`. An undefined symbol at link time means the app calls a function outside the SDK.
 
 ## Picture files
 

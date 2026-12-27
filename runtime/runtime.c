@@ -5,6 +5,13 @@
 #include "platform.h"
 #include "runtime.h"
 
+#ifdef EAPP_REPRISE_ONLY
+#include "reprise.h"
+static const struct eapp *running; /* the app, or the message it cannot run */
+#else
+#define running (&eapp_application)
+#endif
+
 static int exit_requested;
 static int started;
 static uint8_t held;
@@ -26,14 +33,17 @@ void eapp_runtime_init(void)
     framed = 0;
     eapp_clock_start();
     eapp_random_seed(eapp_clock_seed());
-    if (eapp_application.init)
-        eapp_application.init();
+#ifdef EAPP_REPRISE_ONLY
+    running = eapp_reprise_start(&eapp_application);
+#endif
+    if (running->init)
+        running->init();
 }
 
 void eapp_runtime_shutdown(void)
 {
-    if (eapp_application.shutdown)
-        eapp_application.shutdown();
+    if (running->shutdown)
+        running->shutdown();
     eapp_files_close_all();
     eapp_directories_close_all();
     eapp_saves_close_all();
@@ -48,9 +58,9 @@ static void deliver(const struct eapp_input_event *event)
         else if (event->type == EAPP_INPUT_RELEASE)
             held &= (uint8_t)~EAPP_HELD(event->button);
     }
-    if (eapp_application.input)
-        eapp_application.input(event);
-    if (!exit_requested && !eapp_application.handles_music_buttons)
+    if (running->input)
+        running->input(event);
+    if (!exit_requested && !running->handles_music_buttons)
         eapp_music_pass_button(event);
 }
 
@@ -80,8 +90,8 @@ void eapp_runtime_frame(const struct eapp_abi_frame_input *input,
      * first frame. */
     if (!started) {
         started = 1;
-        if (eapp_application.start)
-            eapp_application.start();
+        if (running->start)
+            running->start();
         if (exit_requested) {
             output->state = GameFrameState_Done;
             return;
@@ -121,8 +131,8 @@ void eapp_runtime_frame(const struct eapp_abi_frame_input *input,
     }
     frame.held = held;
     void *surface = eapp_platform_begin_frame(input, &frame.framebuffer);
-    if (eapp_application.frame)
-        eapp_application.frame(&frame);
+    if (running->frame)
+        running->frame(&frame);
     if (surface)
         eapp_platform_present(surface);
     if (exit_requested)

@@ -20,6 +20,12 @@ SECTIONS
         KEEP(*(.eapp))
     } > image
 
+    /* The block of a REPRISE_ONLY image (eapp_reprise_abi.h); empty without. */
+    .eapp_reprise :
+    {
+        KEEP(*(.eapp_reprise))
+    } > image
+
     /* The build id modules are checked against; empty without MODULES. */
     .note.gnu.build-id :
     {

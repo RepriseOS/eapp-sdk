@@ -15,6 +15,7 @@ The SDK for games and apps that run on an iPod Classic under RepriseOS. An app i
 | [Library](library.md) | Songs, playlists, covers and photos, the player list |
 | [Device](device.md) | Clock, backlight, language, battery, heap, log |
 | [Modules](modules.md) | Code outside the 1 MiB image, loaded into the heap |
+| [RepriseOS-only apps](reprise.md) | Calls Apple's own host lacks, and how an app that uses them is marked |
 | [Image](image.md) | The image layout, the import list, picture, pack and module files |
 
 Adapted from the [RepriseOS game SDK](https://github.com/RepriseOS/repriseos/tree/8fc840d/game-sdk) by lgreitis.
@@ -79,4 +80,5 @@ make SDK=/path/to/eapp-sdk
 | `hello` | Text, a picture, a generated sound, a name per language, the clock, device and music values, backlight control |
 | `cube` | A turning cube with the depth test, `glGetString` and `GL_DEPTH_BITS` |
 | `library` | Artists, playlists and tracks with the highlighted cover, playing from a track on, the photos, the player list |
+| `reprise` | The RepriseOS-only flag and the version of the calls |
 | `module` | Two effects, each a module that calls the image's drawing and reads its frame count; Center frees one and loads the other |

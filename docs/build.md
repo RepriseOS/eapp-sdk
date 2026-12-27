@@ -20,6 +20,7 @@ An app's `Makefile` sets the variables below and includes `$(SDK)/eapp.mk`. `mak
 | `IMAGE_PACKS` | Pack names. `<name>_IMAGES` and `<name>_IMAGES_ALPHA` list each pack's PNGs. Each pack is written as `<name>.epak`. `images.h` gets `EAPP_PACK_<NAME>` and an `EAPP_PACK_<NAME>_<STEM>` index per entry. It also gets `EAPP_IMAGE_<STEM>_WIDTH` and `EAPP_IMAGE_<STEM>_HEIGHT` per entry |
 | `MODULES` | Module names. `<name>_SOURCES` lists each module's sources, packed as `<name>.emod`. See [Modules](modules.md) |
 | `NAMES` | A TOML file with the name per language, such as `de_DE = "Hallo"`. The keys are the locales under [Device](device.md). Each name holds at most 47 UTF-8 bytes. Other languages show `NAME`. Needs Python 3.11 |
+| `REPRISE_ONLY` | Set to `yes` for an app that uses `eapp_reprise.h`. The app then runs only on RepriseOS. See [RepriseOS-only apps](reprise.md) |
 | `EXTRA_CFLAGS`, `EXTRA_LDFLAGS` | Added to the compile and link flags |
 | `LDLIBS` | Libraries linked between the app's objects and the runtime |
 | `THUMB` | Set to any value to build the app's and its modules' sources as Thumb code. See [Thumb](#thumb) |
@@ -30,7 +31,7 @@ A generated source goes into `SOURCES` with its path, such as `gen/tiles.c`. Giv
 
 ## The package
 
-`eapp-pack` checks the image's header, entries and import list. It writes the package folder with `Manifest.plist`. Packages target the iPod classic and the nano 3G. The nano 3G is untested. `--zip` also writes a ZIP with the folder under `Reprise/Games/<id>/` or `Reprise/Apps/<id>/`. A packaging script of your own can import the Python module `eapp_package.py`.
+`eapp-pack` checks the image's header, entries and import list. It writes the package folder with `Manifest.plist`. Packages target the iPod classic and the nano 3G. The nano 3G is untested. `RequiresRepriseOS` in the manifest marks a package that [runs only on RepriseOS](reprise.md). `--zip` also writes a ZIP with the folder under `Reprise/Games/<id>/` or `Reprise/Apps/<id>/`. A packaging script of your own can import the Python module `eapp_package.py`.
 
 ## Credits
 
