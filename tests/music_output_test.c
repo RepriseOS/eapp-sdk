@@ -6,6 +6,7 @@
  * give no music. */
 
 /* The source below declares memcpy itself; no fortified macro may be in its way. */
+#undef _FORTIFY_SOURCE
 #define _FORTIFY_SOURCE 0
 #include <assert.h>
 #include <stdint.h>
