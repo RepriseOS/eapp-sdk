@@ -28,6 +28,8 @@
 #   physics_SOURCES := physics.c #   eapp_module_load reads into the heap
 #   THUMB := yes                 # the app's and modules' sources as Thumb code
 #   ARM_SOURCES := blit.c        #   except these, and <module>_ARM_SOURCES
+#   REPRISE_ONLY := yes          # the app uses eapp_reprise.h: its image and
+#                                # package say that it runs only on RepriseOS
 #   EXTRA_CFLAGS := -DFAST       # added to the compile flags
 #   EXTRA_LDFLAGS := -Wl,--print-memory-usage  # added to the link flags
 #   LDLIBS := -lm                # libraries linked before the runtime
@@ -104,7 +106,8 @@ EAPP_CFLAGS := -std=c11 -Os $(EAPP_ARCH_FLAGS) -mlong-calls \
     -ffreestanding -fno-builtin -fno-common -fno-stack-protector \
     -fno-pic -fno-pie -fno-unwind-tables -fno-asynchronous-unwind-tables \
     -Wall -Wextra $(EAPP_WERROR) -ffunction-sections -fdata-sections \
-    -I$(SDK) -I$(SDK)/include -I$(SDK)/firmware -I$(OUT) $(EXTRA_CFLAGS)
+    -I$(SDK) -I$(SDK)/include -I$(SDK)/firmware -I$(OUT) \
+    $(if $(strip $(REPRISE_ONLY)),-DEAPP_REPRISE_ONLY) $(EXTRA_CFLAGS)
 EAPP_BUILD_ID := -Wl,--build-id=md5
 EAPP_LDFLAGS := -nostdlib -Wl,-T,$(SDK)/runtime/eapp.lds -Wl,--gc-sections \
     -Wl,--defsym,eapp_header_bytes=$(EAPP_HEADER_BYTES) \
@@ -120,12 +123,14 @@ EAPP_MODULE_LDFLAGS := -nostdlib -Wl,-T,$(SDK)/runtime/module.lds -Wl,--gc-secti
     -Wl,--emit-relocs -Wl,--pic-veneer
 EAPP_LIBGCC = $(shell $(CC) $(EAPP_ARCH_FLAGS) -print-libgcc-file-name)
 # Thumb apps build the runtime apart, without tail calls (below), so turning
-# THUMB on never reuses objects built without it.
-EAPP_RUNTIME_DIR := $(OUT)/runtime$(if $(strip $(THUMB)),-thumb)
+# THUMB on never reuses objects built without it. The same goes for REPRISE_ONLY.
+EAPP_RUNTIME_DIR := $(OUT)/runtime$(if $(strip $(THUMB)),-thumb)$(if \
+    $(strip $(REPRISE_ONLY)),-reprise)
 EAPP_RUNTIME := $(EAPP_RUNTIME_DIR)/libeapp.a
 # What every image begins with: the eApp header and the entry code, linked
 # as objects so the archive's pull rules do not decide about them.
-EAPP_STARTUP := $(EAPP_RUNTIME_DIR)/header.o $(EAPP_RUNTIME_DIR)/startup.o
+EAPP_STARTUP := $(EAPP_RUNTIME_DIR)/header.o $(EAPP_RUNTIME_DIR)/startup.o \
+    $(if $(strip $(REPRISE_ONLY)),$(EAPP_RUNTIME_DIR)/reprise.o)
 EAPP_RUNTIME_OBJECTS := $(addprefix $(EAPP_RUNTIME_DIR)/,\
     runtime.o imports.o request.o memory.o time.o input.o files.o directory.o save.o display.o \
     draw.o ui.o wheel.o random.o sound.o music.o music_output.o system.o gl.o text.o users.o media.o media_image.o \
@@ -159,7 +164,7 @@ $(EAPP_RUNTIME_DIR)/startup.o $(EAPP_RUNTIME_DIR)/cache.o: $(EAPP_RUNTIME_DIR)/%
 	@mkdir -p $(@D)
 	$(CC) $(EAPP_ARCH_FLAGS) -c $< -o $@
 
--include $(EAPP_RUNTIME_OBJECTS:.o=.d) $(EAPP_RUNTIME_DIR)/header.d
+-include $(EAPP_RUNTIME_OBJECTS:.o=.d) $(EAPP_RUNTIME_DIR)/header.d $(EAPP_RUNTIME_DIR)/reprise.d
 
 # -mthumb for a source of the app or a module when THUMB is set and the
 # source is not listed in $(2); the runtime stays ARM.
@@ -236,7 +241,7 @@ $(OUT)/$(ID)/Manifest.plist: $(OUT)/$(ID).eapp $(ICON) $(FILES) $(NAMES) $(EAPP_
 	python3 $(SDK)/eapp-pack --kind $(KIND) --id $(ID) --name "$(NAME)" \
 	    $(if $(NAMES),--names $(NAMES)) $(call eapp_field,version,VERSION) \
 	    $(call eapp_field,author,AUTHOR) $(call eapp_field,repository,REPOSITORY) \
-	    --credits $(CREDITS) \
+	    --credits $(CREDITS) $(if $(strip $(REPRISE_ONLY)),--reprise-only) \
 	    --image $< --icon $(ICON) --symbols $(EAPP_SYMBOLS) \
 	    --heap-kib $(HEAP_KIB) --out $(OUT) $(EAPP_PICTURES) \
 	    $(if $(strip $(MODULES)),--elf $(OUT)/$(ID).elf --prefix $(CROSS_COMPILE) \

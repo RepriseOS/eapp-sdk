@@ -20,6 +20,9 @@ every --pack NAME FORMAT PNG ... as one NAME.epak holding those pictures;
 --images-header writes a C header with their names, indexes and sizes. The
 folder goes to /Reprise/Games/hello/ (--kind game) or /Reprise/Apps/hello/
 (--kind app). --zip also writes build/hello.zip with the folder under that root.
+--reprise-only is for an app that uses eapp_reprise.h: its image must say that
+it runs only on RepriseOS, and Manifest.plist gets RequiresRepriseOS. An image
+that says so stops the build without the option.
 --names names.toml gives the name per language, one `locale = "name"` line
 each; the host lists that name when the iPod's language matches and --name
 otherwise. Every --module NAME ELF, a module linked at 0 against the image
@@ -97,6 +100,36 @@ def validate_image(image, symbols):
         if entry % 4 or not base + header_bytes <= entry < base + len(image):
             raise ValueError("an entry lies outside the image")
     validate_imports(image, base, imports, c["GameImport_Tail"])
+
+
+# The block of an image built with REPRISE_ONLY, right after the eApp header:
+# struct eapp_reprise_block of eapp_reprise_abi.h.
+REPRISE_BLOCK = struct.Struct("<32sII")
+REPRISE_TEXT = b"\nRUNS ONLY ON REPRISEOS\n"
+
+
+def reprise_version(image, symbols, flagged):
+    """The version of the RepriseOS calls `image` needs, None for an app that
+    runs on Apple's host alone. Raises ValueError when the image and the
+    package's flag disagree or the block is damaged."""
+    start = image_constants(symbols)["GameImageHeader_bytes"]
+    block = image[start : start + REPRISE_BLOCK.size].ljust(REPRISE_BLOCK.size, b"\0")
+    text, needs, host = REPRISE_BLOCK.unpack(block)
+    if text.rstrip(b"\0") != REPRISE_TEXT:
+        if flagged:
+            raise ValueError(
+                "the package is flagged RepriseOS only, but its image is not: "
+                "build both with REPRISE_ONLY := yes"
+            )
+        return None
+    if not flagged:
+        raise ValueError(
+            "the image runs only on RepriseOS: set REPRISE_ONLY := yes, or pass "
+            "--reprise-only to eapp-pack"
+        )
+    if not needs or host:
+        raise ValueError("the image's RepriseOS block is damaged")
+    return needs
 
 
 IMPORT_RECORD = struct.Struct("<32s4I I I")
@@ -206,10 +239,12 @@ def manifest(
     version,
     metadata,
     localized_names=None,
+    reprise=None,
 ):
     """Manifest.plist as XML: `contents` maps a path to its bytes,
     `localized_names` a locale to the name listed in that language, `metadata`
-    a key of METADATA to its value. Raises ValueError as check_metadata does."""
+    a key of METADATA to its value, `reprise` is the version of the RepriseOS
+    calls the app needs. Raises ValueError as check_metadata does."""
     check_metadata(version, metadata)
     platform = {
         "PlatformVersion": 1,
@@ -226,6 +261,7 @@ def manifest(
             "GUID": package_id,
             "Version": version,
             **{METADATA[key][0]: metadata[key] for key in METADATA},
+            **({"RequiresRepriseOS": reprise} if reprise else {}),
             "HeapSize": heap_kib,
             "UserDataPath": package_id,
             "Files": [
@@ -767,6 +803,7 @@ def package(
     modules=(),
     credits_file=None,
     warn=None,
+    reprise_only=False,
 ):
     """The package's files by name, Manifest.plist included. NOTICE, COPYING
     and the moved licence texts come from text_files with `credits_file`, the
@@ -775,7 +812,8 @@ def package(
     relative path as its name; a picture of
     `pictures` (from convert_pictures) its path with .eimg; a pack of `packs`
     (from read_packs) is <name>.epak; a module of `modules`, (name, .emod
-    bytes) pairs, is <name>.emod."""
+    bytes) pairs, is <name>.emod. `reprise_only` says that the app needs
+    RepriseOS, as its image must."""
     if kind not in ROOTS:
         raise ValueError("kind must be game or app")
     if not 0 < len(package_id.encode()) <= MAX_ID:
@@ -783,6 +821,7 @@ def package(
     check_name(name)
     check_names(localized_names or {})
     validate_image(image, symbols)
+    reprise = reprise_version(image, symbols, reprise_only)
     executable = f"{package_id}.eapp"
     artwork_name = f"{package_id}.raw.lcd5"
     contents = {executable: image, artwork_name: artwork(icon)}
@@ -831,6 +870,7 @@ def package(
         version,
         metadata,
         localized_names,
+        reprise,
     )
     return {"Manifest.plist": plist, **contents}
 
@@ -860,6 +900,13 @@ def main():
     )
     parser.add_argument(
         "--repository", help="an https:// URL where people report problems"
+    )
+    parser.add_argument(
+        "--reprise-only",
+        action="store_true",
+        help="the app uses calls Apple's own host lacks (REPRISE_ONLY in its "
+        "Makefile): its image must say so too, and Manifest.plist gets "
+        "RequiresRepriseOS",
     )
     parser.add_argument("--out", type=Path, default=Path("build"))
     parser.add_argument("--zip", action="store_true", help="also write <out>/<id>.zip")
@@ -985,6 +1032,7 @@ def main():
             modules,
             args.credits,
             lambda message: print(f"eapp-pack: {message}", file=sys.stderr),
+            args.reprise_only,
         )
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         print(f"eapp-pack: {error}", file=sys.stderr)
@@ -1001,6 +1049,8 @@ def main():
             for name, data in contents.items():
                 write_entry(bundle, f"{ROOTS[args.kind]}/{args.id}/{name}", data)
     print(f"Packed {folder} for /{ROOTS[args.kind]}/{args.id}/")
+    if args.reprise_only:
+        print("RepriseOS only: this app does not start on Apple's own eApp host.")
     return 0
 
 

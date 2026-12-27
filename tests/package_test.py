@@ -7,6 +7,7 @@ the manifest's version, author, licence and repository, and the Notice and
 Licence pages from credits.toml:
 python3 tests/package_test.py."""
 
+import plistlib
 import struct
 import sys
 import tempfile
@@ -47,6 +48,35 @@ def test_firmware():
 
 
 test_firmware()
+
+
+def test_reprise_only():
+    header = Path(pack.__file__).parent / "firmware/osos-2.0.5.h"
+    start = bytes(pack.image_constants(header)["GameImageHeader_bytes"])
+    plain = start + bytes(64)
+    block = pack.REPRISE_BLOCK.pack(pack.REPRISE_TEXT, 3, 0)
+    assert pack.reprise_version(plain, header, False) is None
+    assert pack.reprise_version(start, header, False) is None
+    assert pack.reprise_version(start + block, header, True) == 3
+    raises("its image is not", pack.reprise_version, plain, header, True)
+    raises("runs only on", pack.reprise_version, start + block, header, False)
+    for needs, host in ((0, 0), (1, 0x8000000)):  # raw: any address in the slot
+        damaged = pack.REPRISE_BLOCK.pack(pack.REPRISE_TEXT, needs, host)
+        raises("damaged", pack.reprise_version, start + damaged, header, True)
+    # The same block as the header the runtime and Homebrew compile.
+    text = (Path(pack.__file__).parent / "eapp_reprise_abi.h").read_text()
+    assert '"\\nRUNS ONLY ON REPRISEOS\\n"' in text
+    assert f"sizeof(struct eapp_reprise_block) == {pack.REPRISE_BLOCK.size}" in text
+    fields = ("App", "app", "app.eapp", "app.raw.lcd5", {}, 1024, "1.0")
+    metadata = {
+        "author": "Someone",
+        "license": "MIT",
+        "repository": "https://example.com",
+    }
+    assert b"RequiresRepriseOS" not in pack.manifest(*fields, metadata)
+    flagged = plistlib.loads(pack.manifest(*fields, metadata, None, 3))
+    assert flagged["RequiresRepriseOS"] == 3
+
 
 SYMBOLS = """
 Symbol table '.symtab' contains 10 entries:
@@ -101,6 +131,8 @@ def raises(text, call, *args):
         return
     raise AssertionError(f"no error for {text}")
 
+
+test_reprise_only()
 
 symbols = pack.elf_symbols(SYMBOLS)
 assert symbols[5] == ("eapp_fill_rect", 0x18002518, "GLOBAL", "DEFAULT", "ABS")
