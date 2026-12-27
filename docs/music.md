@@ -28,6 +28,41 @@ On exit the host restores repeat, shuffle, speed, gain and an EQ set with `set_e
 
 Play, Next and Previous releases go to the player unless the app sets `handles_music_buttons`. Such an app passes the buttons it leaves unused to `eapp_music_pass_button`. The host acts only on releases of those three. [Input](input.md) describes the button events.
 
+## The samples
+
+`eapp_music_output` and `eapp_music_samples` give the music's samples shortly before they are heard. A game finds the beat with them. A level meter draws them.
+
+```c
+static uint32_t at, restarts;
+static int16_t pcm[1024 * 2];
+struct eapp_music_output music;
+
+if (eapp_music_output(&music)) {
+    if (music.restarts != restarts) {
+        restarts = music.restarts;
+        at = music.next;
+    }
+    uint32_t got = eapp_music_samples(at, pcm, 1024);
+    at += got;
+}
+```
+
+| Field | |
+|---|---|
+| `rate` | Frames a second, 44100 for most music |
+| `next` | The first frame the output has not taken yet |
+| `delay` | How many frames the speaker is behind `next` when `next` moves |
+| `written` | One past the newest frame |
+| `restarts` | Changes when another song is picked or after a long gap. Start again from `next` then |
+
+- Samples are 16-bit stereo. They have no volume applied and none of the app's own sounds.
+- The newest frame is up to 0.7 s ahead of the speaker at 44100 Hz.
+- Call `eapp_music_output` in every frame. After more than half a second without a call, `restarts` changes.
+- `next` moves in steps of 1024 frames. Between two steps the speaker plays on from `next - delay`. The output's own delay after that is not included.
+- While music is paused, `next` stands still.
+- A seek does not change `restarts`. The frames up to `written` play out first, and the new place starts after them. `eapp_music_position` gives the new place at once and stays there until its first frame plays.
+- The iPod's own interface has no call for this. The runtime reads the player's buffer in RAM. This works on Apple's firmware 2.0.5 and on RepriseOS. On other firmware `eapp_music_output` returns 0.
+
 ## The app's own list
 
 | Call | |

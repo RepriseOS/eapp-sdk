@@ -12,7 +12,7 @@
 /* The SDK version. The minor goes up with every change to what an app builds
  * against; the major when a call or a layout changes meaning. */
 #define EAPP_SDK_MAJOR 2
-#define EAPP_SDK_MINOR 32
+#define EAPP_SDK_MINOR 33
 
 #ifdef __cplusplus
 extern "C" {
@@ -471,6 +471,34 @@ void eapp_music_set_speed(uint32_t per_mille);
 int32_t eapp_music_gain(void);
 /* Clamped to -EAPP_MUSIC_GAIN_MAX..EAPP_MUSIC_GAIN_MAX. */
 void eapp_music_set_gain(int32_t gain);
+
+/* The music's samples shortly before they are heard, for a beat or a level
+ * meter: 16-bit stereo, without the app's own sounds and without the volume.
+ * The host has no call for this. The runtime reads the player's buffer in
+ * RAM, which works on firmware 2.0.5 and what is built from it; elsewhere
+ * eapp_music_output returns 0. Frames are counted from the first call on.
+ * Call it in every frame: when half a second passes in between, the count
+ * loses its place. */
+struct eapp_music_output {
+    uint32_t rate;     /* Frames a second. */
+    uint32_t next;     /* The first frame the output has not taken yet. */
+    uint32_t delay;    /* The speaker is this many frames before `next` when
+                        * next moves, and plays on from there until it moves
+                        * again. */
+    uint32_t written;  /* One past the newest frame there is. */
+    uint32_t restarts; /* Changes when the frames do not follow on from the
+                        * last call's: a song picked by hand, a long gap. */
+};
+/* A seek raises no restart: the frames there are play out first, and the new
+ * place begins at the `written` of that moment. eapp_music_position states
+ * the new place at once and stays there until it is reached. */
+
+/* 1 with `output` filled in, 0 when there is no music to read. */
+int eapp_music_output(struct eapp_music_output *output);
+/* Copies up to `frames` stereo frames from frame `from` on into `out` and
+ * returns the frames copied. Only frames between next and written of the
+ * last eapp_music_output are there; any other `from` gives 0. */
+uint32_t eapp_music_samples(uint32_t from, int16_t *out, uint32_t frames);
 
 /* Hands a button to the music control the way the host does for Apple's
  * games: a Play release toggles play and pause, Next and Previous releases
