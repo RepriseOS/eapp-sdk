@@ -1,12 +1,13 @@
 # Build
 
-An app's `Makefile` sets the variables below and includes `$(SDK)/eapp.mk`. `make SDK=/path/to/eapp-sdk` writes the package to `build/<ID>/`.
+An app's `Makefile` sets the variables below and includes `$(SDK)/eapp.mk`. `make SDK=/path/to/eapp-sdk` writes the package to `build/<ID>.eapp`.
 
 | Variable | |
 |---|---|
-| `ID` | The package's folder name, 1 to 32 UTF-8 bytes. Ids share one namespace with extensions |
+| `ID` | The package's id and file name, 1 to 32 characters. Use letters `a` to `z`, digits, `.`, `_` and `-`, and start with a letter or digit. Ids share one namespace with extensions |
 | `NAME` | What Extras and Settings > RepriseOS Info list, at most 47 UTF-8 bytes |
-| `KIND` | `game` or `app`, `game` by default. `eapp-pack --zip` uses it to pick `Reprise/Games/` or `Reprise/Apps/`. The folder you copy the package to decides where it is listed |
+| `KIND` | `game` or `app`, `game` by default. The folder you copy the package to decides where it is listed |
+| `PACKAGE` | `file` or `folder`, `file` by default. See [The package](#the-package) |
 | `SOURCES` | C sources, built freestanding without a C library |
 | `ICON` | A 55 x 55 8-bit RGB or RGBA PNG |
 | `HEAP_KIB` | The app's heap in KiB, 5120 by default. The host treats larger values as 5120 |
@@ -14,7 +15,7 @@ An app's `Makefile` sets the variables below and includes `$(SDK)/eapp.mk`. `mak
 | `AUTHOR` | Who made the package, at most 63 UTF-8 bytes |
 | `REPOSITORY` | An `https://` URL of at most 167 characters where people report problems. One repository can hold several packages |
 | `CREDITS` | The package's credits file, `credits.toml` beside the Makefile by default. See [Credits](#credits) |
-| `FILES` | Data files copied into the package. Each keeps its relative path, and the app reads it by that path. A name that differs from another file's only in case is taken. The installer's bundle check takes at most 16 files per package, `NOTICE`, `COPYING` and any `COPYING.<name>` included |
+| `FILES` | Data files copied into the package. Each keeps its relative path, and the app reads it by that path. A name that differs from another file's only in case is taken. |
 | `IMAGES` | PNGs packed as RGB565 pictures. `art/tiles.png` becomes `art/tiles.eimg`. Transparent pixels become the colour key. `images.h` gets `EAPP_IMAGE_TILES`, `EAPP_IMAGE_TILES_WIDTH` and `EAPP_IMAGE_TILES_HEIGHT` |
 | `IMAGES_ALPHA` | PNGs packed as RGBA4444 textures for [OpenGL ES](opengl.md) |
 | `IMAGE_PACKS` | Pack names. `<name>_IMAGES` and `<name>_IMAGES_ALPHA` list each pack's PNGs. Each pack is written as `<name>.epak`. `images.h` gets `EAPP_PACK_<NAME>` and an `EAPP_PACK_<NAME>_<STEM>` index per entry. It also gets `EAPP_IMAGE_<STEM>_WIDTH` and `EAPP_IMAGE_<STEM>_HEIGHT` per entry |
@@ -31,7 +32,16 @@ A generated source goes into `SOURCES` with its path, such as `gen/tiles.c`. Giv
 
 ## The package
 
-`eapp-pack` checks the image's header, entries and import list. It writes the package folder with `Manifest.plist`. Packages target the iPod classic and the nano 3G. The nano 3G is untested. `RequiresRepriseOS` in the manifest marks a package that [runs only on RepriseOS](reprise.md). `--zip` also writes a ZIP with the folder under `Reprise/Games/<id>/` or `Reprise/Apps/<id>/`. A packaging script of your own can import the Python module `eapp_package.py`.
+`eapp-pack` checks the image's header, entries and import list. It writes the package. Packages target the iPod classic and the nano 3G. The nano 3G is untested. `RequiresRepriseOS` in the manifest marks a package that [runs only on RepriseOS](reprise.md). A packaging script of your own can import the Python module `eapp_package.py`.
+
+| `PACKAGE` | `eapp-pack` | |
+|---|---|---|
+| `file` | `--format file` | `build/<ID>.eapp`, the whole package in one file. Copy it to `/Reprise/Games/` or `/Reprise/Apps/`. |
+| `folder` | `--format folder` | The folder `build/<ID>/`. Copy it to the same place. During development you can replace single files in it |
+
+An `.eapp` file is an uncompressed ZIP. It needs Homebrew 0.4.0 or later. Homebrew reads each file in place. It leaves out a package with a compressed file in it, such as one packed again in Finder, and writes the reason to its log. The log is off until you turn on Logging on Homebrew's page in Settings > Extensions.
+
+With a folder and a file of the same id, Homebrew lists the folder. [Files](files.md#files-the-user-adds) describes a folder that holds only added files.
 
 ## Credits
 

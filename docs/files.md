@@ -6,6 +6,14 @@
 
 `eapp_file_open`, `eapp_file_read`, `eapp_file_seek`, `eapp_file_size`, `eapp_file_position` and `eapp_file_close` read a file of the package. Paths are relative to the package, as `FILES` lists them. `eapp_file_read_all(path, buffer, capacity)` reads a whole file without a handle.
 
+The app reads both [package formats](build.md#the-package) with the same calls.
+
+## Files the user adds
+
+A user can add files for an app that comes as an `.eapp` file. They go in a folder named after the app's id beside it, such as `/Reprise/Games/hello/` for `/Reprise/Games/hello.eapp`. The app reads them as package files. A folder listing shows the files of both. Of two files with the same path, the app gets the one in the `.eapp` file.
+
+Apple's `GameDebug_OpenFile` finds only files of a folder.
+
 ## Data files
 
 The app's data folder is `/Reprise/Data/Games/gamedata_RW/<id>/` for a game and `/Reprise/Data/Apps/appdata_RW/<id>/` for an app.
