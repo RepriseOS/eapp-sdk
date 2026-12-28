@@ -1,6 +1,4 @@
 /* SPDX-License-Identifier: MIT */
-/* Adapted from game-sdk/runtime/wheel.c
- * (RepriseOS/repriseos@8fc840d) by lgreitis. */
 
 #include "eapp.h"
 

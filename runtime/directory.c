@@ -1,6 +1,4 @@
 /* SPDX-License-Identifier: MIT */
-/* Adapted from game-sdk/runtime/directory.c
- * (RepriseOS/repriseos@8fc840d) by lgreitis. */
 
 /* The host lists one folder at a time, so a recursive walk keeps a stack of
  * the host's lists, one per folder entered, and reads them depth first. */
