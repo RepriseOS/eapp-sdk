@@ -18,9 +18,10 @@ void eapp_platform_present(void *surface);
 void eapp_clock_start(void);
 uint32_t eapp_clock_stamp_ms(uint32_t host_ms);
 uint32_t eapp_clock_seed(void);
-/* The host's wheel: the clockwise motion since the last read, in 96ths of a
- * turn, and the touch. */
-struct eapp_wheel eapp_input_read_wheel(void);
+/* The wheel: the clockwise motion since the last read `elapsed_ms` ago, in
+ * 96ths of a turn, and the touch. eapp_input_start forgets the last read. */
+void eapp_input_start(void);
+struct eapp_wheel eapp_input_read_wheel(uint32_t elapsed_ms);
 void eapp_files_close_all(void);
 void eapp_directories_close_all(void);
 void eapp_saves_close_all(void);

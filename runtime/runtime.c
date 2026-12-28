@@ -31,6 +31,7 @@ void eapp_runtime_init(void)
     held = 0;
     wheel_touched = 0;
     framed = 0;
+    eapp_input_start();
     eapp_clock_start();
     eapp_random_seed(eapp_clock_seed());
 #ifdef EAPP_REPRISE_ONLY
@@ -115,7 +116,7 @@ void eapp_runtime_frame(const struct eapp_abi_frame_input *input,
     frame.delta_ms = framed ? frame.ticks_ms - last_frame_ms : 0;
     last_frame_ms = frame.ticks_ms;
     framed = 1;
-    frame.wheel = eapp_input_read_wheel();
+    frame.wheel = eapp_input_read_wheel(frame.delta_ms);
     if (frame.wheel.touched != wheel_touched) {
         wheel_touched = frame.wheel.touched;
         struct eapp_input_event touch = {
