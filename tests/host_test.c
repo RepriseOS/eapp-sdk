@@ -2100,6 +2100,67 @@ static void check_start(void)
     exit_in_start = 0;
 }
 
+/* One read of the wheel at a controller position, 0 to 95 clockwise, or -1
+ * without a finger; `counter` is what the host's counter holds. */
+static int32_t wheel_read(int position, int32_t counter, uint32_t elapsed_ms)
+{
+    wheel_delta = counter;
+    wheel_flags = position < 0 ? 0 : WheelTouch_Down | (((119 - position) * 8 / 3) & 0xff);
+    struct eapp_wheel wheel = eapp_input_read_wheel(elapsed_ms);
+    assert(wheel.touched == (position >= 0) && wheel.position == (wheel_flags & 0xff));
+    return wheel.delta;
+}
+
+/* The motion comes from the position, whatever the host's counter has left. */
+static void check_wheel(void)
+{
+    eapp_input_start();
+    /* The first 4 positions after a touch are ignored, in one move or in
+     * several. After them each one counts, both ways and across the top. */
+    assert(wheel_read(90, 0, 16) == 0 && wheel_read(93, 0, 16) == 0);
+    assert(wheel_read(91, 0, 16) == 0 && wheel_read(94, 0, 16) == 0);
+    for (int i = 95; i < 95 + 2 * 96; i++)
+        assert(wheel_read(i % 96, i % 3, 16) == 1);
+    for (int i = 94 + 2 * 96; i > 96; i--)
+        assert(wheel_read((i - 1) % 96, 0, 16) == -1);
+    /* The next touch starts over. A lift keeps what the counter has. */
+    assert(wheel_read(-1, 2, 16) == 2 && wheel_read(-1, 0, 16) == 0);
+    assert(wheel_read(10, 0, 16) == 0 && wheel_read(0, 0, 16) == -6);
+    assert(wheel_read(95, 0, 16) == -1);
+    /* A finger can move 14 positions in 16 ms and 46 in 99 ms. A longer way is
+     * a new touch, which starts with a rest. */
+    assert(wheel_read(13, 0, 16) == 14 && wheel_read(28, 0, 16) == 0);
+    assert(wheel_read(31, 0, 16) == 0 && wheel_read(33, 0, 16) == 1);
+    assert(wheel_read(79, 0, 99) == 46 && wheel_read(30, 0, 99) == 0);
+    assert(wheel_read(24, 0, 16) == -2 && wheel_read(64, 3, 16) == 3);
+    assert(wheel_read(65, 0, 16) == 1);
+    /* The counter is used after a long frame, and ends the rest as well. */
+    assert(wheel_read(30, 61, 105) == 61 && wheel_read(31, 0, 16) == 1);
+    assert(wheel_read(41, 0, 400) == 0 && wheel_read(42, 0, 16) == 1);
+    assert(wheel_read(-1, 0, 16) == 0 && wheel_read(20, 5, 16) == 5);
+    assert(wheel_read(21, 0, 16) == 1);
+    eapp_input_start();
+    assert(wheel_read(50, 0, 16) == 0 && wheel_read(56, 0, 16) == 2);
+    /* Through the runtime: the frame's own time counts, and a new run starts
+     * without a position. */
+    struct eapp_abi_frame_input input = {.state = GameFrameState_Running};
+    struct eapp_abi_frame_output output = {0};
+    static const struct {
+        uint32_t ms;
+        int position, delta;
+    } run[] = {{0, 10, 0}, {16, 20, 6}, {16, 40, 0}, {80, 70, 26}, {200, 14, 0}};
+    for (int again = 0; again < 2; again++) {
+        eapp_runtime_init();
+        for (unsigned i = 0; i < sizeof run / sizeof *run; i++) {
+            clock_us += run[i].ms * 1000;
+            wheel_flags = WheelTouch_Down | (((119 - run[i].position) * 8 / 3) & 0xff);
+            eapp_runtime_frame(&input, &output);
+            assert(last_frame.wheel.delta == run[i].delta);
+        }
+    }
+    wheel_flags = 0;
+}
+
 int main(void)
 {
     arena = malloc(ARENA_BYTES);
@@ -2117,8 +2178,9 @@ int main(void)
     check_music();
     check_system();
     check_start();
+    check_wheel();
     assert(!pending.request);
-    printf("path rules, requests, files, folders, data files, saves, sounds, music, system calls "
-           "and the start callback pass\n");
+    printf("path rules, requests, files, folders, data files, saves, sounds, music, system calls, "
+           "the start callback and the wheel pass\n");
     return 0;
 }

@@ -38,6 +38,8 @@
 - `position`, with right 0, up 64, left 128 and down 192,
 - `touched`.
 
+The first 4 of the 96ths after a touch give no motion, so a resting finger scrolls nothing. `delta` can miss motion when a frame takes more than 100 ms.
+
 `eapp_wheel_directions` returns the position as one of eight sectors, as Up, Right, Down and Left bits.
 
 `eapp_wheel_steps_consume(&steps, frame, threshold)` turns the motion into list steps the way the iPod's own lists do:
