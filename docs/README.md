@@ -1,6 +1,6 @@
 # eApp SDK
 
-The SDK for games and apps that run on an iPod Classic under RepriseOS. An app is a flat image. Its code, data and bss fit in 1 MiB. The host calls its `frame` callback once per frame. A package is that image, a `Manifest.plist`, a 55 x 55 icon, `NOTICE` and `COPYING` in one folder. `NOTICE` and `COPYING` are the Notice and Licence pages Settings > RepriseOS Info shows. The Homebrew extension lists packages from `/Reprise/Games/<id>/` and `/Reprise/Apps/<id>/` under Extras.
+The SDK for games and apps that run on an iPod Classic under RepriseOS. An app is a flat image. Its code, data and bss fit in 1 MiB. The host calls its `frame` callback once per frame. A package is that image, a `Manifest.plist`, a 55 x 55 icon, `NOTICE` and `COPYING` in one `.eapp` file. It can also be a folder. `NOTICE` and `COPYING` are the Notice and Licence pages Settings > RepriseOS Info shows. The Homebrew extension lists the packages in `/Reprise/Games/` and `/Reprise/Apps/` under Extras.
 
 | Page | Contents |
 |---|---|
@@ -53,7 +53,7 @@ NAME := Hello
 VERSION := 1.0
 AUTHOR := Your Name
 REPOSITORY := https://github.com/you/games
-KIND := game          # game or app: the --zip root
+KIND := game          # game or app
 SOURCES := main.c
 ICON := icon.png
 include $(SDK)/eapp.mk
@@ -71,7 +71,7 @@ license = "MIT"
 make SDK=/path/to/eapp-sdk
 ```
 
-`build/hello/` is the package. Copy it to `/Reprise/Games/hello/` on the iPod.
+`build/hello.eapp` is the package. Copy it to `/Reprise/Games/` on the iPod.
 
 ## Examples
 

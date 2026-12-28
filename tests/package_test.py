@@ -3,14 +3,15 @@
 """Check eapp-pack's module packing against readelf and nm output in the
 cross tools' format: which relocations it keeps, refuses and leaves alone, the
 .emod it writes, the alignment and build id it reads, the extern script and
-the manifest's version, author, licence and repository, and the Notice and
-Licence pages from credits.toml:
+the manifest's version, author, licence and repository, the .eapp file, and
+the Notice and Licence pages from credits.toml:
 python3 tests/package_test.py."""
 
 import plistlib
 import struct
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -48,6 +49,22 @@ def test_firmware():
 
 
 test_firmware()
+
+
+def test_refused_packages():
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "app.eapp"
+        path.write_bytes(b"old")
+        many = {f"data/level{i:05}.dat": b"" for i in range(4500)}
+        for text, contents in [
+            ("cannot be a file", {"__MACOSX/a": b""}),
+            ("cannot be a file", {"music/._a": b""}),
+            ("cannot tell", {"costarring": b"", "liquid": b""}),
+            ("too many files", many),
+        ]:
+            raises(text, pack.write_package, path, contents)
+            assert path.read_bytes() == b"old"
+            assert [p.name for p in Path(folder).iterdir()] == ["app.eapp"]
 
 
 def test_reprise_only():
@@ -133,6 +150,7 @@ def raises(text, call, *args):
 
 
 test_reprise_only()
+test_refused_packages()
 
 symbols = pack.elf_symbols(SYMBOLS)
 assert symbols[5] == ("eapp_fill_rect", 0x18002518, "GLOBAL", "DEFAULT", "ABS")
@@ -289,9 +307,49 @@ raises(
     "1",
     metadata,
 )
+for bad in ("R&D", "a/b", "a:b", ".hidden"):
+    args = ("app", bad, "Hi", b"", b"", 1, (), "", "1", metadata)
+    raises("a character it cannot hold", pack.package, *args)
 assert pack.taken({"COPYING": b""}, "copying")
 assert pack.taken({}, "manifest.PLIST")
 assert not pack.taken({"COPYING": b""}, "NOTICE")
+
+
+def test_write_package():
+    contents = {
+        "Manifest.plist": b"<plist/>",
+        "hello.raw.lcd5": bytes(range(256)) * 20,
+        "empty.dat": b"",
+        "sounds/beep.wav": b"beep" * 3000,
+        # Its data would start 3 bytes early, too few for an extra field.
+        "x" * 255: b"",
+        "y": b"y",
+    }
+    with tempfile.TemporaryDirectory() as folder:
+        first, second = Path(folder) / "a.eapp", Path(folder) / "b.eapp"
+        pack.write_package(first, contents)
+        pack.write_package(second, contents)
+        data = first.read_bytes()
+        assert data == second.read_bytes()
+        with zipfile.ZipFile(first) as bundle:
+            assert bundle.testzip() is None
+            assert bundle.namelist() == list(contents)
+            for entry in bundle.infolist():
+                assert bundle.read(entry) == contents[entry.filename]
+                assert entry.compress_type == zipfile.ZIP_STORED and not entry.extra
+                names = struct.unpack_from("<HH", data, entry.header_offset + 26)
+                start = entry.header_offset + 30 + sum(names)
+                assert start % pack.ALIGNMENT == 0, entry.filename
+                assert data[start:].startswith(contents[entry.filename])
+        for name in ("a/._b", "a:b", "a\\b", "a\nb"):
+            raises("cannot be a file", pack.write_package, first, {name: b""})
+
+
+test_write_package()
+listed = {"a": b"12", "hello.eapp": b"3"}
+for whole, names in ((True, ["a", "hello.eapp"]), (False, ["hello.eapp"])):
+    made = pack.manifest(*files[:4], listed, 256, "1.0", metadata, None, None, whole)
+    assert [entry["Path"] for entry in plistlib.loads(made)["Files"]] == names
 
 
 def credits_file(folder, text):

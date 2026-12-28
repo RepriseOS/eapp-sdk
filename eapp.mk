@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Adapted from game-sdk/runtime.mk and nes/Makefile
 # (RepriseOS/repriseos@8fc840d) by lgreitis.
-# Builds the eApp runtime for one app and packs the app into a package folder
-# OUT/<ID>/ that goes to /Reprise/Games/<ID>/ or /Reprise/Apps/<ID>/, with the
+# Builds the eApp runtime for one app and packs the app into the package
+# OUT/<ID>.eapp that goes to /Reprise/Games/ or /Reprise/Apps/, with the
 # Notice and Licence pages of credits.toml beside the Makefile.
 #
-#   ID := hello                  # the package id, its folder name
+#   ID := hello                  # the package id, its file name
 #   NAME := Hello                # what Extras lists
+#   PACKAGE := folder            # write the folder OUT/<ID>/, for development
 #   KIND := game                 # game (under /Reprise/Games/) or app (/Reprise/Apps/)
 #   SOURCES := main.c            # the app's sources
 #   ICON := icon.png             # 55 x 55 PNG shown in the list
@@ -49,12 +50,14 @@ SDK ?= $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 CROSS_COMPILE ?= arm-elf-eabi-
 OUT ?= build
 KIND ?= game
+PACKAGE ?= file
 HEAP_KIB ?= 5120
 CREDITS ?= credits.toml
 # The package's fields come from the Makefile or the command line, never from
 # the shell's environment.
 $(foreach v,VERSION AUTHOR REPOSITORY,\
     $(if $(filter environment%,$(origin $(v))),$(eval $(v) :=)))
+$(if $(filter environment%,$(origin PACKAGE)),$(eval PACKAGE := file))
 EAPP_WERROR ?= -Werror
 # --<option> '<value>', single-quoted for the shell.
 eapp_field = --$(1) '$(subst ','\'',$($(2)))'
@@ -74,7 +77,10 @@ endif
 ifeq ($(filter game app,$(KIND)),)
 $(error KIND must be game or app)
 endif
-$(if $(ID),,$(error ID names the package folder))
+ifeq ($(filter file folder,$(PACKAGE)),)
+$(error PACKAGE must be file or folder)
+endif
+$(if $(ID),,$(error ID names the package))
 $(if $(NAME),,$(error NAME is what Extras lists))
 $(if $(ICON),,$(error ICON names a 55 x 55 PNG))
 $(if $(VERSION),,$(error VERSION is the package's version, such as 1.0))
@@ -230,15 +236,16 @@ $(OUT)/$(ID).elf: $(EAPP_STARTUP) $(EAPP_OBJECTS) $(EAPP_RUNTIME) $(SDK)/runtime
 	    $(EAPP_RUNTIME) -lgcc $(EAPP_LDFLAGS) $(EXTRA_LDFLAGS) -Wl,-Map,$(@:.elf=.map) -o $@
 endif
 
-$(OUT)/$(ID).eapp: $(OUT)/$(ID).elf
+$(OUT)/$(ID).image: $(OUT)/$(ID).elf
 	$(OBJCOPY) -O binary $< $@
 
-all: $(OUT)/$(ID)/Manifest.plist
+EAPP_PACKAGE := $(OUT)/$(ID)$(if $(filter folder,$(PACKAGE)),/Manifest.plist,.eapp)
+all: $(EAPP_PACKAGE)
 
-$(OUT)/$(ID)/Manifest.plist: $(OUT)/$(ID).eapp $(ICON) $(FILES) $(NAMES) $(EAPP_CREDITS_FILES) \
+$(EAPP_PACKAGE): $(OUT)/$(ID).image $(ICON) $(FILES) $(NAMES) $(EAPP_CREDITS_FILES) \
 		$(EAPP_PICTURE_FILES) $(EAPP_SYMBOLS) $(EAPP_CONSTANTS) $(SDK)/eapp_package.py $(SDK)/credits.py \
 		$(EAPP_MODULE_ELFS) $(firstword $(MAKEFILE_LIST))
-	python3 $(SDK)/eapp-pack --kind $(KIND) --id $(ID) --name "$(NAME)" \
+	python3 $(SDK)/eapp-pack --format $(PACKAGE) --kind $(KIND) --id $(ID) --name "$(NAME)" \
 	    $(if $(NAMES),--names $(NAMES)) $(call eapp_field,version,VERSION) \
 	    $(call eapp_field,author,AUTHOR) $(call eapp_field,repository,REPOSITORY) \
 	    --credits $(CREDITS) $(if $(strip $(REPRISE_ONLY)),--reprise-only) \

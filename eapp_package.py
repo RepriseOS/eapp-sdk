@@ -2,14 +2,16 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # Adapted from game-sdk/game_package.py and doom/artwork.py
 # (RepriseOS/repriseos@8fc840d) by lgreitis.
-"""Pack an eApp image into the package folder Apple's host loads.
+"""Pack an eApp image into a package for the iPod's Games or Apps list.
 
-    eapp-pack --kind game --id hello --name Hello --image build/hello.eapp \\
+    eapp-pack --kind game --id hello --name Hello --image build/hello.image \\
         --icon icon.png --symbols firmware/osos-2.0.5.h --heap-kib 5120 \\
         --version 1.0 --author 'Your Name' --credits credits.toml \\
         --repository https://github.com/you/games --out build [FILE ...]
 
-writes build/hello/ with Manifest.plist, hello.eapp, hello.raw.lcd5 (the 55 x 55
+writes build/hello.eapp, an uncompressed ZIP that Homebrew on RepriseOS reads.
+--format folder writes the folder build/hello/ with the same files.
+The package holds Manifest.plist, hello.eapp, hello.raw.lcd5 (the 55 x 55
 RGB565 icon from the PNG), NOTICE and COPYING (the Notice and Licence pages
 credits.py writes from --credits, with the runtime added as a part), a
 COPYING.<name> file for each licence text moved off the Licence page, every
@@ -18,8 +20,7 @@ FILE under its relative path, which is the name the app reads it by
 --picture FORMAT PNG as an image file (art/tiles.png becomes art/tiles.eimg),
 every --pack NAME FORMAT PNG ... as one NAME.epak holding those pictures;
 --images-header writes a C header with their names, indexes and sizes. The
-folder goes to /Reprise/Games/hello/ (--kind game) or /Reprise/Apps/hello/
-(--kind app). --zip also writes build/hello.zip with the folder under that root.
+package goes to /Reprise/Games/ (--kind game) or /Reprise/Apps/ (--kind app).
 --reprise-only is for an app that uses eapp_reprise.h: its image must say that
 it runs only on RepriseOS, and Manifest.plist gets RequiresRepriseOS. An image
 that says so stops the build without the option.
@@ -32,8 +33,8 @@ the image what those module objects use of it, leaving out what they and
 --libgcc define, and stops.
 
 The image checks come from the SDK's symbols header (--symbols). The module is
-importable: validate_image, check_metadata, manifest, read_names, artwork and
-write_entry serve an app with a packaging script of its own.
+importable: validate_image, check_metadata, manifest, read_names, artwork,
+package and write_package serve an app with a packaging script of its own.
 """
 
 import argparse
@@ -51,7 +52,11 @@ from pathlib import Path
 import credits
 from firmware_constants import image_constants
 
+PACKAGE_MOST = 1 << 31
+FILE_LIST_MOST = 256 << 10  # ZIP_DIRECTORY_MOST in Homebrew's zip.h
 ROOTS = {"game": "Reprise/Games", "app": "Reprise/Apps"}
+# A file's data starts at a multiple of this in an .eapp, as on the disk.
+ALIGNMENT = 4096
 ICON_SIDE = 55
 # The longest package folder name and the longest name, in UTF-8 bytes, that
 # a package list shows whole.
@@ -240,12 +245,16 @@ def manifest(
     metadata,
     localized_names=None,
     reprise=None,
+    list_files=True,
 ):
     """Manifest.plist as XML: `contents` maps a path to its bytes,
     `localized_names` a locale to the name listed in that language, `metadata`
     a key of METADATA to its value, `reprise` is the version of the RepriseOS
-    calls the app needs. Raises ValueError as check_metadata does."""
+    calls the app needs. Apple's reader refuses a manifest whose list lacks
+    the executable, so without `list_files` that is the one file it names. Raises
+    ValueError as check_metadata does."""
     check_metadata(version, metadata)
+    listed = contents if list_files else {executable: contents[executable]}
     platform = {
         "PlatformVersion": 1,
         "BuildID": 1,
@@ -266,7 +275,7 @@ def manifest(
             "UserDataPath": package_id,
             "Files": [
                 {"Path": path, "Size": len(data), "DRM": False, "Verify": False}
-                for path, data in contents.items()
+                for path, data in listed.items()
             ],
             # The nano 3G (2) and the classic (3) run the same image; the
             # nano is untested.
@@ -278,11 +287,59 @@ def manifest(
 
 
 def write_entry(bundle, name, data):
-    """A reproducible ZIP entry."""
+    """A reproducible, uncompressed ZIP entry with its data at a multiple of
+    ALIGNMENT. An extra field before the data holds the padding."""
     entry = zipfile.ZipInfo(str(name), date_time=(2026, 1, 1, 0, 0, 0))
-    entry.compress_type = zipfile.ZIP_DEFLATED
+    entry.compress_type = zipfile.ZIP_STORED
     entry.external_attr = 0o100644 << 16
+    start = bundle.fp.tell() + zipfile.sizeFileHeader + len(entry.filename.encode())
+    padding = -start % ALIGNMENT
+    if 0 < padding < 4:  # an extra field has a header of four bytes
+        padding += ALIGNMENT
+    if padding:
+        entry.extra = struct.pack("<HH", 0xD935, padding - 4) + bytes(padding - 4)
     bundle.writestr(entry, data)
+    entry.extra = b""  # for the list of files that ends the ZIP
+
+
+def _name_hash(name):
+    """zip_hash in Homebrew's zip.c, which finds files by it: FNV-1a with
+    capitals as small letters."""
+    value = 0x811C9DC5
+    for byte in name.encode():
+        value = (value ^ (byte + 32 if 65 <= byte <= 90 else byte)) * 0x01000193
+        value &= 0xFFFFFFFF
+    return value
+
+
+def write_package(path, contents):
+    """`contents`, from package, as the .eapp file `path`. Refuses what Homebrew
+    leaves out."""
+    hashes = {}
+    for name in contents:
+        leaf = name.rsplit("/", 1)[-1]
+        if (
+            leaf.startswith("._")
+            or name.startswith("__MACOSX/")
+            or re.search(r"[\0-\x1f\\:]", name)
+        ):
+            raise ValueError(f"{name!r} cannot be a file of an .eapp package")
+        other = hashes.setdefault(_name_hash(name), name)
+        if other != name:
+            raise ValueError(f"Homebrew cannot tell {name!r} from {other!r}")
+    part = Path(f"{path}.part")
+    try:
+        with zipfile.ZipFile(part, "w") as bundle:
+            for name, data in contents.items():
+                write_entry(bundle, name, data)
+            files_end = bundle.fp.tell()
+        if files_end >= PACKAGE_MOST:
+            raise ValueError("an .eapp package must be smaller than 2 GiB")
+        if part.stat().st_size - files_end - zipfile.sizeEndCentDir > FILE_LIST_MOST:
+            raise ValueError("too many files for an .eapp package")
+        part.replace(path)
+    finally:
+        part.unlink(missing_ok=True)
 
 
 def _paeth(a, b, c):
@@ -804,6 +861,7 @@ def package(
     credits_file=None,
     warn=None,
     reprise_only=False,
+    single_file=True,
 ):
     """The package's files by name, Manifest.plist included. NOTICE, COPYING
     and the moved licence texts come from text_files with `credits_file`, the
@@ -813,18 +871,21 @@ def package(
     `pictures` (from convert_pictures) its path with .eimg; a pack of `packs`
     (from read_packs) is <name>.epak; a module of `modules`, (name, .emod
     bytes) pairs, is <name>.emod. `reprise_only` says that the app needs
-    RepriseOS, as its image must."""
+    RepriseOS, as its image must. `single_file` is for write_package: the
+    names are in the ZIP then, so Manifest.plist lists the image alone."""
     if kind not in ROOTS:
         raise ValueError("kind must be game or app")
     if not 0 < len(package_id.encode()) <= MAX_ID:
         raise ValueError(f"the id must be 1 to {MAX_ID} bytes")
+    if re.search(r"^\.|[\0-\x1f/\\:&<>]", package_id):
+        raise ValueError(f"the id {package_id!r} has a character it cannot hold")
     check_name(name)
     check_names(localized_names or {})
     validate_image(image, symbols)
     reprise = reprise_version(image, symbols, reprise_only)
     executable = f"{package_id}.eapp"
     artwork_name = f"{package_id}.raw.lcd5"
-    contents = {executable: image, artwork_name: artwork(icon)}
+    contents = {artwork_name: artwork(icon), executable: image}
     if credits_file is None:
         raise ValueError("credits.toml is missing")
     license, texts = text_files(
@@ -871,6 +932,7 @@ def package(
         metadata,
         localized_names,
         reprise,
+        not single_file,
     )
     return {"Manifest.plist": plist, **contents}
 
@@ -878,12 +940,12 @@ def package(
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--kind", choices=sorted(ROOTS))
-    parser.add_argument("--id", help="package id, the folder name")
+    parser.add_argument("--id", help="package id, the name of the file or folder")
     parser.add_argument("--name", help="what Extras lists")
     parser.add_argument(
         "--names", type=Path, help='names.toml: locale = "name" per language'
     )
-    parser.add_argument("--image", type=Path, help="the .eapp image")
+    parser.add_argument("--image", type=Path, help="the linked image")
     parser.add_argument("--icon", type=Path, help="55 x 55 PNG")
     parser.add_argument(
         "--symbols",
@@ -909,7 +971,12 @@ def main():
         "RequiresRepriseOS",
     )
     parser.add_argument("--out", type=Path, default=Path("build"))
-    parser.add_argument("--zip", action="store_true", help="also write <out>/<id>.zip")
+    parser.add_argument(
+        "--format",
+        choices=("file", "folder"),
+        default="file",
+        help="file: <out>/<id>.eapp, folder: <out>/<id>/",
+    )
     parser.add_argument(
         "--picture",
         nargs=2,
@@ -1033,22 +1100,23 @@ def main():
             args.credits,
             lambda message: print(f"eapp-pack: {message}", file=sys.stderr),
             args.reprise_only,
+            args.format == "file",
         )
+        if args.format == "file":
+            target = args.out / f"{args.id}.eapp"
+            args.out.mkdir(parents=True, exist_ok=True)
+            write_package(target, contents)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
         print(f"eapp-pack: {error}", file=sys.stderr)
         return 1
-    folder = args.out / args.id
-    if folder.exists():
-        shutil.rmtree(folder)
-    folder.mkdir(parents=True)
-    for name, data in contents.items():
-        (folder / name).parent.mkdir(parents=True, exist_ok=True)
-        (folder / name).write_bytes(data)
-    if args.zip:
-        with zipfile.ZipFile(args.out / f"{args.id}.zip", "w") as bundle:
-            for name, data in contents.items():
-                write_entry(bundle, f"{ROOTS[args.kind]}/{args.id}/{name}", data)
-    print(f"Packed {folder} for /{ROOTS[args.kind]}/{args.id}/")
+    if args.format == "folder":
+        target = args.out / args.id
+        if target.exists():
+            shutil.rmtree(target)
+        for name, data in contents.items():
+            (target / name).parent.mkdir(parents=True, exist_ok=True)
+            (target / name).write_bytes(data)
+    print(f"Packed {target} for /{ROOTS[args.kind]}/")
     if args.reprise_only:
         print("RepriseOS only: this app does not start on Apple's own eApp host.")
     return 0
