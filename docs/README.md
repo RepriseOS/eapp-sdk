@@ -18,8 +18,6 @@ The SDK for games and apps that run on an iPod Classic under RepriseOS. An app i
 | [RepriseOS-only apps](reprise.md) | Calls Apple's own host lacks, and how an app that uses them is marked |
 | [Image](image.md) | The image layout, the import list, picture, pack and module files |
 
-Adapted from the [RepriseOS game SDK](https://github.com/RepriseOS/repriseos/tree/8fc840d/game-sdk) by lgreitis.
-
 ## A first app
 
 `main.c` defines `eapp_application`, the struct that names the app's callbacks. [Input](input.md) lists them. `frame` receives the RGB565 buffer to draw into. The host shows the buffer when `frame` returns.

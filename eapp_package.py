@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
-# Adapted from game-sdk/game_package.py and doom/artwork.py
-# (RepriseOS/repriseos@8fc840d) by lgreitis.
 """Pack an eApp image into the package folder Apple's host loads.
 
     eapp-pack --kind game --id hello --name Hello --image build/hello.eapp \\
@@ -760,11 +758,11 @@ def taken(contents, entry):
 # bundled MIT text with an MIT package.
 RUNTIME_PART = {
     "name": "eApp SDK runtime",
-    "by": "lgreitis and the RepriseOS and RevolaOS authors",
+    "by": "RepriseOS contributors",
     "source": "github.com/RepriseOS/eapp-sdk, runtime/",
     "used_for": "the runtime every eApp links",
     "license": "MIT",
-    "copyright": ["2026 lgreitis and the RepriseOS and RevolaOS authors"],
+    "copyright": ["2026 RepriseOS contributors"],
 }
 
 

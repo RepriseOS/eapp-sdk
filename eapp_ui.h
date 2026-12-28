@@ -1,6 +1,4 @@
 /* SPDX-License-Identifier: MIT */
-/* Adapted from game-sdk/include/game_ui.h
- * (RepriseOS/repriseos@8fc840d) by lgreitis. */
 
 #ifndef EAPP_UI_H
 #define EAPP_UI_H

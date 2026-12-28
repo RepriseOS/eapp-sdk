@@ -1,6 +1,4 @@
 /* SPDX-License-Identifier: MIT */
-/* Adapted from game-sdk/runtime/newlib_glue.c
- * (RepriseOS/repriseos@8fc840d) by lgreitis. */
 
 #include "eapp.h"
 #include "eapp_libc.h"

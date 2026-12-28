@@ -1,10 +1,7 @@
 /* SPDX-License-Identifier: MIT */
 
 /* The eApp header at the start of the image: what the host reads to find
- * the import list and the entries.
- *
- * Adapted from game-sdk/runtime/startup.S
- * (RepriseOS/repriseos@8fc840d) by lgreitis. */
+ * the import list and the entries. */
 
 #include "runtime.h"
 

@@ -1,5 +1,5 @@
 RepriseOS eApp SDK
-Copyright (C) lgreitis, RepriseOS contributors and RevolaOS contributors.
+Copyright (C) RepriseOS contributors.
 The contributors are recorded in this repository's git history.
 
 The headers, runtime/ and examples/ are MIT (LICENSE-MIT). eapp.mk,
@@ -12,13 +12,13 @@ the Creative Commons licences from creativecommons.org, and MIT,
 BSD-2-Clause, BSD-3-Clause, 0BSD and Zlib from the SPDX License List, each
 reflowed to one line per paragraph.
 
-The runtime, its headers, the host tests and the packager are adapted from
-the RepriseOS game SDK (game-sdk/ and doom/artwork.py at 8fc840d) by
-lgreitis. The headers and runtime of the game SDK are MIT since its commit
-82f8d90. Its runtime.mk, game_package.py, tests and doom/artwork.py are
-GPL-3.0-only.
+The runtime, its headers, eapp.mk, the host tests and the packager are
+adapted from the RepriseOS game SDK (game-sdk/, nes/Makefile and
+doom/artwork.py at 8fc840d) by lgreitis. The headers and runtime of the game
+SDK are MIT since its commit 82f8d90. Its runtime.mk, game_package.py, tests,
+nes/Makefile and doom/artwork.py are GPL-3.0-only.
 
-Files that carry an "Adapted from" or copyright header keep that header.
+Files that carry a copyright header keep that header.
 
 Third-party work included:
 

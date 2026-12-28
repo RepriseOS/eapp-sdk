@@ -1,6 +1,4 @@
 /* SPDX-License-Identifier: MIT */
-/* Adapted from game-sdk/runtime/game.lds
- * (RepriseOS/repriseos@8fc840d) by lgreitis. */
 
 /* Apple's eApp host maps an image at GameImage_LoadAddress and loads at most
  * GameImage_MaxBytes; code, data and bss share it. The header comes first.
