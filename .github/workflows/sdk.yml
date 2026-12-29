@@ -5,12 +5,20 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+  # Seed main's caches for new PRs. Skip the build on a warm cache.
+  schedule:
+    - cron: '37 4 * * 1,4'
 
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   credits:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -28,6 +36,7 @@ jobs:
           diff -r licences .rvx/rvx-sdk/licences
 
   build:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -53,7 +62,7 @@ jobs:
           if-no-files-found: error
 
   homebrew:
-    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+    if: github.event_name != 'push'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -63,21 +72,71 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/toolchain
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        id: homebrew
         with:
           repository: RepriseOS/homebrew
           path: homebrew
           persist-credentials: false
+      - name: Cache verified Doom and Newlib downloads
+        id: downloads
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            homebrew/games/doom/vendor/*.tar.gz
+            homebrew/games/doom/vendor/freedoom-*.zip
+          key: doom-downloads-v1-${{ hashFiles('homebrew/games/doom/setup.py') }}
+      - name: Restore compiler cache
+        id: objects
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: ~/.cache/ccache
+          key: ccache-v1-${{ runner.arch }}-${{ github.sha }}-${{ steps.homebrew.outputs.commit }}
+          restore-keys: ccache-v1-${{ runner.arch }}-
+      # Only scheduled runs may skip validation on a cache hit.
+      - name: Select validation runs
+        id: validate
+        if: >-
+          github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' ||
+          (github.event_name == 'schedule' &&
+           (steps.downloads.outputs.cache-hit != 'true' || steps.objects.outputs.cache-hit != 'true'))
+        run: echo "run=true" >> "$GITHUB_OUTPUT"
+      - name: Install game build tools
+        if: steps.validate.outputs.run == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache imagemagick zip unzip
+      - name: Enable compiler cache
+        if: steps.validate.outputs.run == 'true'
+        run: |
+          ccache --max-size=200M
+          ccache --set-config=compiler_check=content
+          ccache --zero-stats
+          # Keep the cached toolchain intact and preserve the prefix for binutils.
+          bin="$RUNNER_TEMP/cached-arm"
+          mkdir -p "$bin"
+          ln -s "${CROSS_COMPILE}"* "$bin/"
+          printf '#!/bin/bash\nexec ccache "%s" "$@"\n' "${CROSS_COMPILE}gcc" > "$bin/wrapper"
+          chmod +x "$bin/wrapper"
+          mv -f "$bin/wrapper" "$bin/arm-elf-eabi-gcc"
+          echo "CROSS_COMPILE=$bin/arm-elf-eabi-" >> "$GITHUB_ENV"
+          echo /usr/lib/ccache >> "$GITHUB_PATH"
       - name: Validate Homebrew with the candidate SDK
+        if: steps.validate.outputs.run == 'true'
         working-directory: homebrew
         env:
           SDK: ${{ github.workspace }}
           MAGICK: convert
         run: |
-          sudo apt-get update
-          sudo apt-get install -y imagemagick zip unzip
           python3 "$SDK/firmware/names.py" --header "$SDK/firmware/osos-2.0.5.h" --warn games apps
           make -C games/j2me/phoneme test
           python3 tools/release.py --check-all
+      - name: Build Java ME ports
+        if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch'
+        working-directory: homebrew
+        env:
+          SDK: ${{ github.workspace }}
+          MAGICK: convert
+        run: |
           url=$(sed -n 's/^JAR_URL := //p' games/worms-2007/Makefile)
           skip=
           if [[ $(curl -sSL -o /dev/null -w '%{http_code}' "$url") == 404 ]]; then
@@ -85,6 +144,9 @@ jobs:
             skip=worms-2007
           fi
           make -C games/j2me ports SKIP_PORTS="$skip"
+      - name: Compiler cache statistics
+        if: steps.validate.outputs.run == 'true'
+        run: ccache --show-stats
 
   draft:
     if: github.event_name == 'push' && github.ref_type == 'tag'
