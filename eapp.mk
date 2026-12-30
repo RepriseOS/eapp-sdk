@@ -140,7 +140,7 @@ EAPP_STARTUP := $(EAPP_RUNTIME_DIR)/header.o $(EAPP_RUNTIME_DIR)/startup.o \
 EAPP_RUNTIME_OBJECTS := $(addprefix $(EAPP_RUNTIME_DIR)/,\
     runtime.o imports.o request.o memory.o time.o input.o files.o directory.o save.o display.o \
     draw.o ui.o wheel.o random.o sound.o music.o music_output.o system.o gl.o text.o users.o media.o media_image.o \
-    format.o math.o bitmap.o pack.o module.o cache.o)
+    format.o math.o bitmap.o pack.o module.o cache.o profile.o)
 
 $(EAPP_RUNTIME): $(EAPP_RUNTIME_OBJECTS)
 	$(RM) $@

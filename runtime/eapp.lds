@@ -26,6 +26,12 @@ SECTIONS
         KEEP(*(.eapp_reprise))
     } > image
 
+    /* Present only when an app references a profiling call. */
+    .eapp_profile :
+    {
+        KEEP(*(.eapp_profile))
+    } > image
+
     /* The build id modules are checked against; empty without MODULES. */
     .note.gnu.build-id :
     {

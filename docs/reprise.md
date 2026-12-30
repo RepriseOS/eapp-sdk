@@ -53,3 +53,27 @@ An app that starts has every call of the version it was built for. It needs no c
 2. Declare the call in `eapp_reprise.h` and forward it in `runtime/reprise.c`.
 3. Add it to the table above.
 4. Fill the pointer in the Homebrew extension. Release the extension before an app that needs it.
+
+## Optional profiling on the stock host
+
+Include `eapp_profile.h` to mark work for Developer Tools. Profiling needs no
+`REPRISE_ONLY` setting. An app using only stock calls and profiling keeps its
+usual entry points and imports. The stock host leaves the profile callback
+empty. Calls return immediately when there is no callback. An app that never
+references the profiling functions links no block or profile code.
+
+```c
+if (eapp_profile_active())
+    eapp_profile_section("physics", bodies_updated);
+```
+
+Use a static section name of up to 23 printable ASCII bytes and omit personal
+data. The unit is up to the app. A VM can also report its current location with
+`eapp_profile_location(function, offset, native)`, using a bytecode offset
+relative to the function and -1 outside a native call. The recorder samples
+the last section and location independently. Expensive measurements belong
+inside the active check.
+
+Homebrew recognizes the versioned block after the image header and any
+RepriseOS-only block. It sets the callback only for opted-in homebrew
+images. The recorder can start and stop while the app runs.
