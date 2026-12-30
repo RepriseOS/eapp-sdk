@@ -4,8 +4,6 @@ The SDK for games and apps that run on an iPod Classic under RepriseOS. The Home
 
 The licences are [LICENSE-MIT](LICENSE-MIT) and [COPYING](COPYING). [NOTICE](NOTICE) lists the sources.
 
-The [profiling markers](docs/reprise.md#optional-profiling-on-the-stock-host) in `eapp_profile.h` also work on the stock host. They report only when a recorder is attached.
-
 ## Layout
 
 | Path | Contents |
