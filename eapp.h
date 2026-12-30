@@ -12,7 +12,7 @@
 /* The SDK version. The minor goes up with every change to what an app builds
  * against; the major when a call or a layout changes meaning. */
 #define EAPP_SDK_MAJOR 2
-#define EAPP_SDK_MINOR 33
+#define EAPP_SDK_MINOR 34
 
 #ifdef __cplusplus
 extern "C" {

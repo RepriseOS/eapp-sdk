@@ -40,6 +40,7 @@ PROGRAMS = {
     "math_test": ("math.c",),
     "music_output_test": (),
     "memory_test": (),
+    "profile_test": (),
     "module_test": ("module.c",),
 }
 with tempfile.TemporaryDirectory(prefix="eapp-tests-") as name:

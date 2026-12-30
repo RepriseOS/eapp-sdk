@@ -2,6 +2,8 @@
 
 The image holds code, data and bss in at most 1 MiB. The app reaches the host only through functions the SDK declares. The image starts with Apple's eApp header. In an app built with `REPRISE_ONLY`, a 40-byte block follows it, described in `eapp_reprise_abi.h`. An undefined symbol at link time means the app calls a function outside the SDK.
 
+An app that uses `eapp_profile.h` calls has a 20-byte `.eapp_profile` block after the header and any RepriseOS-only block. It contains a 16-byte tag and a null callback. The stock host ignores this data.
+
 ## Picture files
 
 A picture (`.eimg`) is a 20-byte header, then the rows without padding.
